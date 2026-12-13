@@ -4,6 +4,7 @@ const NewsCard = require('../models/NewsCard');
 const NewsSource = require('../models/NewsSource');
 const { isDatabaseConnected } = require('../config/database');
 const { withJobLock } = require('./jobLock');
+const { persistCards } = require('../services/cardPersistenceService');
 
 const NEWS_SYNC_LOCK_TTL_MS = Number(process.env.NEWS_SYNC_LOCK_TTL_MS || 90 * 60 * 1000);
 
@@ -83,51 +84,11 @@ async function syncSource(url, language, maxItems = 20, options = {}) {
       return { url, status: 'no_cards_found' };
     }
 
-    const incomingFingerprints = parsedCards.cards
-      .map((c) => c.titleFingerprint)
-      .filter(Boolean);
-
-    let existingFingerprints = new Set();
-    if (incomingFingerprints.length) {
-      const existing = await NewsCard.find(
-        { titleFingerprint: { $in: incomingFingerprints }, language: parsedCards.language },
-        { titleFingerprint: 1, _id: 0 }
-      ).lean();
-      existingFingerprints = new Set(existing.map((d) => d.titleFingerprint));
-    }
-
-    const deduplicatedCards = parsedCards.cards.filter(
-      (c) => !c.titleFingerprint || !existingFingerprints.has(c.titleFingerprint)
-    );
-
-    if (!deduplicatedCards.length) {
+    const persisted = await persistCards(parsedCards.cards, parsedCards.language, { countIngest: true });
+    if (!persisted.persistedCount && persisted.dedupSkippedCount === parsedCards.cards.length) {
       return { url, status: 'all_duplicates' };
     }
-
-    const operations = deduplicatedCards.map((card) => ({
-      updateOne: {
-        filter: { url: card.url, language: card.language },
-        update: {
-          $set: {
-            title: card.title,
-            summary: card.summary,
-            aiSummary: card.aiSummary,
-            category: card.category,
-            imageUrl: card.imageUrl,
-            source: card.source,
-            publishedAt: card.publishedAt,
-            titleFingerprint: card.titleFingerprint || '',
-            rawMetadata: card.rawMetadata,
-            scrapedAt: new Date()
-          },
-          $inc: { ingestCount: 1 }
-        },
-        upsert: true
-      }
-    }));
-
-    const writeResult = await NewsCard.bulkWrite(operations, { ordered: false });
-    const persistedCount = (writeResult.upsertedCount || 0) + (writeResult.modifiedCount || 0);
+    const { persistedCount } = persisted;
 
     // Update source health on success.
     const source = await NewsSource.findOne({ url }).lean();

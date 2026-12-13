@@ -1,4 +1,5 @@
 const cron = require('node-cron');
+const { readerVisibleFilter } = require('../constants/cardVisibility');
 const User = require('../models/User');
 const NewsCard = require('../models/NewsCard');
 const NotificationDevice = require('../models/NotificationDevice');
@@ -20,7 +21,7 @@ async function sendDailyDigest() {
     const yesterday = new Date();
     yesterday.setDate(yesterday.getDate() - 1);
 
-    const latestCards = await NewsCard.find({ publishedAt: { $gte: yesterday } })
+    const latestCards = await NewsCard.find({ publishedAt: { $gte: yesterday }, ...readerVisibleFilter() })
       .sort({ publishedAt: -1 })
       .limit(3)
       .lean();

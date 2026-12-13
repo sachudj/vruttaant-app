@@ -168,6 +168,10 @@ Common `/auth/social` failure responses:
 | GET | `/api/v1/admin/sources` | Admin | List source registry entries (`language`, `includeDisabled`, `includeSuspended` filters) |
 | PATCH | `/api/v1/admin/sources/:sourceId` | Admin | Update one source (enable/disable, priority, reliability, suspension, `feedUrl`; empty `feedUrl` re-enables auto-discovery) |
 | PATCH | `/api/v1/admin/sources/language/:language` | Admin | Bulk update all sources for a language |
+| GET | `/api/v1/admin/review` | Admin | Review queue (`status`: `pending` (default), `auto_approved`, `approved`, `rejected`; `language`, `page`, `limit` up to 100) |
+| POST | `/api/v1/admin/review/:cardId` | Admin | Review one card: `{ action: "approve" \| "reject", aiSummary?, note? }`. Rejecting a story's main card promotes the next card in that story |
+
+The editorial web panel is served at `/admin` (not under `/api`) and uses these endpoints with an admin account.
 
 ### Public Badge Catalog
 

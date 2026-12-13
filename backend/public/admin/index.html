@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Vruttaant Editorial</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <h1>Vruttaant Editorial</h1>
+    <nav id="tabs" hidden>
+      <button data-tab="review" class="active">Review queue</button>
+      <button data-tab="sources">Sources</button>
+      <button id="signout" class="link">Sign out</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="login">
+      <form id="login-form">
+        <h2>Sign in</h2>
+        <p class="muted">Use an account with the admin role.</p>
+        <label>Email <input type="email" name="email" autocomplete="username" required></label>
+        <label>Password <input type="password" name="password" autocomplete="current-password" required></label>
+        <button type="submit">Sign in</button>
+        <p id="login-error" class="error" role="alert"></p>
+      </form>
+    </section>
+
+    <section id="review" hidden>
+      <div class="toolbar">
+        <label>Status
+          <select id="review-status">
+            <option value="pending">Needs review</option>
+            <option value="approved">Approved</option>
+            <option value="rejected">Rejected / taken down</option>
+            <option value="auto_approved">Auto-approved</option>
+          </select>
+        </label>
+        <label>Language
+          <select id="review-language">
+            <option value="">All</option>
+            <option value="en">English</option>
+            <option value="hi">Hindi</option>
+            <option value="kn">Kannada</option>
+          </select>
+        </label>
+        <button id="review-refresh" class="secondary">Refresh</button>
+        <span id="review-count" class="muted"></span>
+      </div>
+      <div id="review-list"></div>
+      <button id="review-more" class="secondary" hidden>Load more</button>
+    </section>
+
+    <section id="sources" hidden>
+      <div class="toolbar">
+        <label>Language
+          <select id="sources-language">
+            <option value="">All</option>
+            <option value="en">English</option>
+            <option value="hi">Hindi</option>
+            <option value="kn">Kannada</option>
+          </select>
+        </label>
+        <button id="sources-refresh" class="secondary">Refresh</button>
+        <span id="sources-count" class="muted"></span>
+      </div>
+      <table>
+        <thead>
+          <tr><th>Source</th><th>Lang</th><th>Read via</th><th>Feed URL</th><th>Last sync / error</th><th>Enabled</th></tr>
+        </thead>
+        <tbody id="sources-body"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <template id="card-template">
+    <article class="card">
+      <div class="meta"><span class="lang"></span> · <a class="source" target="_blank" rel="noopener noreferrer"></a> · <span class="date"></span></div>
+      <h3 class="title"></h3>
+      <ul class="reasons"></ul>
+      <details><summary>Publisher text</summary><p class="original"></p></details>
+      <label>AI summary <textarea class="ai-summary" rows="4"></textarea></label>
+      <p class="related muted"></p>
+      <div class="actions">
+        <button class="approve">Approve</button>
+        <button class="reject danger">Reject / take down</button>
+        <span class="status muted"></span>
+      </div>
+    </article>
+  </template>
+
+  <script src="app.js"></script>
+</body>
+</html>
