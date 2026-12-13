@@ -85,9 +85,15 @@ async function getNewsCards(req, res, next) {
       sort = 'latest',
       page = 1,
       limit = 20,
-      region,
-      excludeSources = []
+      region: rawRegion,
+      excludeSources: rawExcludeSources = []
     } = req.validated?.query || req.query || {};
+
+    // Validators already normalise these; coerce again so no query operator can reach MongoDB.
+    const region = typeof rawRegion === 'string' ? rawRegion.trim() : '';
+    const excludeSources = (Array.isArray(rawExcludeSources) ? rawExcludeSources : [rawExcludeSources])
+      .filter((value) => typeof value === 'string' && value.trim())
+      .map((value) => value.trim());
 
     const parsedPage = page;
     const parsedLimit = limit;
@@ -112,16 +118,20 @@ async function getNewsCards(req, res, next) {
       }
     }
 
-    const hiddenSources = [...new Set([...(excludeSources || []), ...(readerPrefs.mutedSources || [])])].sort();
+    const hiddenSources = [...new Set([...excludeSources, ...(readerPrefs.mutedSources || [])])]
+      .filter((value) => typeof value === 'string')
+      .sort();
     if (hiddenSources.length) {
       filter.source = { $nin: hiddenSources };
     }
-    const mutedCategories = category ? [] : [...(readerPrefs.mutedCategories || [])].sort();
+    const mutedCategories = category
+      ? []
+      : [...(readerPrefs.mutedCategories || [])].filter((value) => typeof value === 'string').sort();
     if (mutedCategories.length) {
       filter.category = { $nin: mutedCategories };
     }
     if (region) {
-      filter.regions = region;
+      filter.regions = { $eq: region };
     }
 
     if (category) {
@@ -158,8 +168,8 @@ async function getNewsCards(req, res, next) {
       page: parsedPage,
       limit: parsedLimit,
       userId: userScoped ? req.user.id : undefined,
-      region: region || '',
-      exclude: (excludeSources || []).slice().sort().join('|')
+      region,
+      exclude: excludeSources.slice().sort().join('|')
     });
 
     const cached = await cacheGet(resolvedCacheKey);

@@ -62,7 +62,7 @@ describe('reader feed options on /api/v1/news/cards', () => {
 
     expect(response.statusCode).toBe(200);
     expect(response.body.filters.region).toBe('KA');
-    expect(NewsCard.find.mock.calls[0][0]).toMatchObject({ language: 'kn', regions: 'KA' });
+    expect(NewsCard.find.mock.calls[0][0]).toMatchObject({ language: 'kn', regions: { $eq: 'KA' } });
   });
 
   it('rejects an unknown region code', async () => {
@@ -171,5 +171,13 @@ describe('GET /api/v1/meta', () => {
     });
     expect(response.body.districts).toHaveLength(31);
     expect(response.body.districts.every((d) => d.state === 'KA')).toBe(true);
+  });
+});
+
+describe('reader feed query hardening', () => {
+  test('rejects operator objects in region and excludeSources', async () => {
+    const response = await request(app).get('/api/v1/news/cards?region[$ne]=KA&excludeSources[$gt]=');
+    expect(response.status).toBe(400);
+    expect(NewsCard.find).not.toHaveBeenCalled();
   });
 });
