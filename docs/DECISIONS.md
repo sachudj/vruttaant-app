@@ -129,10 +129,10 @@ Today a crash on a tester's phone is invisible unless they tell you. Crash repor
 | Option | Setup | Trade-off |
 |---|---|---|
 | **A. Firebase Crashlytics** | Uses the Firebase project the app already has for notifications; one Gradle plugin | Free, no new account; data goes to Google |
-| **B. Sentry** | New Sentry account and project key | Free tier with limits; also covers the backend in one place; more settings to learn |
+| **B. Sentry** | A Sentry account; the backend is already wired for it (`SENTRY_DSN`), so the same account covers both | Free tier with monthly limits; app and server errors in one place |
 | **C. None for now** | Nothing | Rely on Play Console's built-in crash list (Android vitals), which is less detailed and slower |
 
-**Recommendation:** A. The app already depends on Firebase, so it adds no new account, and it is free.
+**Recommendation:** B, if you are willing to create a Sentry account: the backend already reports errors to Sentry once `SENTRY_DSN` is set, so one account covers the server and the app. Otherwise A, which needs no new account.
 
 **Interim default:** C. Nothing is installed, so the data safety answers in [PLAY_DATA_SAFETY.md](./PLAY_DATA_SAFETY.md) currently say no crash data is collected. If you pick A or B, that form changes too.
 
