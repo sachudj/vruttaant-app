@@ -189,7 +189,30 @@ cd /path/to/vruttaant-app
 MOBILE_API_BASE_URL=https://vruttaant-app.onrender.com npm run mobile:publish-apk
 ```
 
-Then commit/push the refreshed APK artifact if you want the latest installable APK kept in the repository.
+The APK is written to `artifacts/mobile/android/` for local testing. Build outputs are not committed to git; installable builds are published by the Release workflow (see "Android Release Builds" below).
+
+### Android Release Builds
+
+Pushing a `v*` tag runs `.github/workflows/release.yml`, which builds a release APK and App Bundle (`.aab`, for Google Play) and attaches them, with the R8 mapping file, to the GitHub Release. The tag sets the version: `v1.2.3` becomes `versionName` 1.2.3 and `versionCode` 1002003.
+
+Release builds are minified (R8) and HTTPS-only. Plain HTTP is allowed in debug builds only, for a local backend.
+
+Signing uses these repository secrets; without them the build is produced unsigned:
+
+| Secret | Value |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | Upload keystore, base64-encoded (`base64 -w0 upload.jks`) |
+| `ANDROID_KEYSTORE_PASSWORD` | Keystore password |
+| `ANDROID_KEY_ALIAS` | Key alias |
+| `ANDROID_KEY_PASSWORD` | Key password |
+
+Create the upload key once and keep it somewhere safe outside the repository (enrol in Play App Signing so Google holds the app signing key):
+
+```bash
+keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 10000
+```
+
+For local signed builds, create an untracked `mobile_app/app/keystore.properties` with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`, or export `VRUTTAANT_KEYSTORE_FILE`, `VRUTTAANT_KEYSTORE_PASSWORD`, `VRUTTAANT_KEY_ALIAS` and `VRUTTAANT_KEY_PASSWORD`.
 
 ### Lowest-Friction First Deployment Plan
 

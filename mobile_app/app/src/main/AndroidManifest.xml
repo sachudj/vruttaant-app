@@ -12,7 +12,9 @@
         android:supportsRtl="true"
         android:windowSoftInputMode="adjustResize"
         android:theme="@style/Theme.Vruttaant"
-        android:usesCleartextTraffic="true">
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:usesCleartextTraffic="false">
         <activity
             android:name="com.example.vruttaant.MainActivity"
             android:exported="true">
