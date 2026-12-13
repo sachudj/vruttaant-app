@@ -77,7 +77,7 @@ Goal: legal, reliable, de-duplicated news.
 - [x] `robots.txt` compliance with an honest `VruttaantBot` user agent; per-source `feedUrl`
 - [ ] Attribution + link-out on every card (verify in the app)
 - [ ] Do not re-host publisher images without permission; use thumbnails/links per agreement
-- [ ] Replace unofficial translation with a sanctioned provider; cache translations
+- [x] Replace unofficial translation with the existing AI model (swappable provider); translations cached in MongoDB
 - [ ] Story clustering across sources and languages (embeddings + title fingerprints)
 - [ ] Summary quality gates: factual-consistency check, length, neutral tone; human review queue
 - [ ] Admin / editorial web panel over the existing admin API (sources, review, takedowns)

@@ -117,6 +117,10 @@ vruttaant-app/
    - Shows count of new vs. updated documents
    - Includes preview of first 5 cards
 
+## Translation
+
+`POST /api/v1/news/translate` goes through `translationService`. The provider is chosen by `TRANSLATION_PROVIDER` (`llm` by default: the same OpenAI-compatible model used for summaries; `none` switches translation off). Successful translations are stored in the `translationcaches` collection, keyed by provider, model, languages and the exact text, and expire after `TRANSLATION_CACHE_TTL_DAYS` (30). When translation is unavailable the original text is returned with a `fallbackReason`.
+
 ## Processes
 
 - **Web (`npm start`)**: serves the HTTP API.

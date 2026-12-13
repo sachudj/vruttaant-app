@@ -4,6 +4,7 @@ const { computeTitleFingerprint } = require('../utils/fingerprint');
 const { logAuditEvent } = require('../observability/auditLogger');
 const { politeFetch, getSitemapsFromRobots } = require('./crawlerService');
 const { parseFeed, discoverFeedLinks } = require('./feedService');
+const { translateStory } = require('./translationService');
 
 // Feed entries older than this are skipped (0 disables the check).
 const FEED_MAX_ITEM_AGE_HOURS = Number(process.env.FEED_MAX_ITEM_AGE_HOURS || 72);
@@ -335,29 +336,6 @@ function getSourceNameFromUrl(sourceUrl, parsedName = '') {
   }
 }
 
-async function translateWithGoogleFree(text, sourceLang = 'en', targetLang = 'en') {
-  if (!text || sourceLang === targetLang) {
-    return text;
-  }
-  try {
-    const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${sourceLang}&tl=${targetLang}&dt=t&q=${encodeURIComponent(text)}`;
-    const res = await fetch(url);
-    if (!res.ok) {
-      throw new Error(`Google Translate returned status: ${res.status}`);
-    }
-    const data = await res.json();
-    if (data && data[0]) {
-      const translatedSentences = data[0]
-        .map((sentence) => sentence[0])
-        .filter(Boolean);
-      return translatedSentences.join('');
-    }
-    return text;
-  } catch (err) {
-    return text;
-  }
-}
-
 function truncateToSentences(text, maxWords = 75) {
   if (!text) {
     return '';
@@ -494,6 +472,11 @@ async function summarizeWithLlm(card, language) {
   };
 }
 
+/**
+ * Translate a story's title and summary between supported languages.
+ * Delegates to translationService (provider + cache); returns the original
+ * text with a fallbackReason when translation is unavailable.
+ */
 async function translateStoryContent(card, sourceLanguage = 'en', targetLanguage = 'en') {
   const normalizedSourceLanguage = normalizeLanguage(sourceLanguage);
   const normalizedTargetLanguage = normalizeLanguage(targetLanguage);
@@ -505,128 +488,40 @@ async function translateStoryContent(card, sourceLanguage = 'en', targetLanguage
     throw new Error('title or summary is required for translation.');
   }
 
+  const base = {
+    sourceLanguage: normalizedSourceLanguage,
+    targetLanguage: normalizedTargetLanguage
+  };
+
   if (normalizedSourceLanguage === normalizedTargetLanguage) {
     return {
       translated: false,
       title,
       summary,
       language: normalizedSourceLanguage,
-      sourceLanguage: normalizedSourceLanguage,
-      targetLanguage: normalizedTargetLanguage,
+      ...base,
       fallbackReason: 'already_in_target_language'
     };
   }
 
-  const apiKey = process.env.LLM_API_KEY;
-  if (!apiKey) {
-    try {
-      const translatedTitle = await translateWithGoogleFree(title, normalizedSourceLanguage, normalizedTargetLanguage);
-      const translatedSummary = await translateWithGoogleFree(summary, normalizedSourceLanguage, normalizedTargetLanguage);
-
-      const isSuccess = translatedTitle !== title || translatedSummary !== summary;
-
-      return {
-        translated: isSuccess,
-        title: translatedTitle,
-        summary: translatedSummary,
-        language: normalizedTargetLanguage,
-        sourceLanguage: normalizedSourceLanguage,
-        targetLanguage: normalizedTargetLanguage,
-        fallbackReason: isSuccess ? null : 'translation_noop'
-      };
-    } catch (err) {
-      return {
-        translated: false,
-        title,
-        summary,
-        language: normalizedSourceLanguage,
-        sourceLanguage: normalizedSourceLanguage,
-        targetLanguage: normalizedTargetLanguage,
-        fallbackReason: 'translation_failed'
-      };
+  const result = await translateStory(
+    { title, summary, source: cleanText(card?.source || '') },
+    {
+      sourceLanguage: normalizedSourceLanguage,
+      targetLanguage: normalizedTargetLanguage,
+      sourceLabel: toLanguageLabel(normalizedSourceLanguage),
+      targetLabel: toLanguageLabel(normalizedTargetLanguage)
     }
-  }
+  );
 
-  const apiUrl = process.env.LLM_API_URL || DEFAULT_LLM_API_URL;
-  const model = process.env.LLM_MODEL || DEFAULT_LLM_MODEL;
-  const sourceLabel = toLanguageLabel(normalizedSourceLanguage);
-  const targetLabel = toLanguageLabel(normalizedTargetLanguage);
-
-  const prompt = [
-    `Translate the following news content from ${sourceLabel} to ${targetLabel}.`,
-    'Preserve factual meaning and neutral tone.',
-    'Return ONLY valid JSON with keys "title" and "summary".'
-  ].join(' ');
-
-  const articlePayload = [
-    `Title: ${title}`,
-    `Summary: ${summary}`,
-    `Source: ${cleanText(card?.source || '')}`,
-    `URL: ${cleanText(card?.url || '')}`
-  ].join('\n');
-
-  const response = await fetch(apiUrl, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${apiKey}`
-    },
-    body: JSON.stringify({
-      model,
-      temperature: 0.1,
-      messages: [
-        {
-          role: 'system',
-          content: 'You are a precise news translation assistant.'
-        },
-        {
-          role: 'user',
-          content: `${prompt}\n\n${articlePayload}`
-        }
-      ]
-    })
-  });
-
-  if (!response.ok) {
-    return {
-      translated: false,
-      title,
-      summary,
-      language: normalizedSourceLanguage,
-      sourceLanguage: normalizedSourceLanguage,
-      targetLanguage: normalizedTargetLanguage,
-      fallbackReason: 'provider_unavailable'
-    };
-  }
-
-  const payload = await response.json();
-  const rawContent = cleanText(payload?.choices?.[0]?.message?.content || '');
-
-  try {
-    const parsed = JSON.parse(rawContent);
-    const translatedTitle = cleanText(parsed?.title || '') || title;
-    const translatedSummary = cleanText(parsed?.summary || '') || summary;
-
-    return {
-      translated: true,
-      title: translatedTitle,
-      summary: translatedSummary,
-      language: normalizedTargetLanguage,
-      sourceLanguage: normalizedSourceLanguage,
-      targetLanguage: normalizedTargetLanguage,
-      fallbackReason: null
-    };
-  } catch {
-    return {
-      translated: false,
-      title,
-      summary,
-      language: normalizedSourceLanguage,
-      sourceLanguage: normalizedSourceLanguage,
-      targetLanguage: normalizedTargetLanguage,
-      fallbackReason: 'invalid_provider_payload'
-    };
-  }
+  return {
+    translated: result.translated,
+    title: result.title,
+    summary: result.summary,
+    language: result.translated ? normalizedTargetLanguage : normalizedSourceLanguage,
+    ...base,
+    fallbackReason: result.fallbackReason
+  };
 }
 
 function validateUrlForIngestion(targetUrl) {
@@ -1209,6 +1104,5 @@ module.exports = {
   hasKeywordOverlap,
   isGenericOrLogoImage,
   truncateToSentences,
-  getSourceNameFromUrl,
-  translateWithGoogleFree
+  getSourceNameFromUrl
 };
