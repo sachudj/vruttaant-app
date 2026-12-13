@@ -2,6 +2,13 @@ const cheerio = require('cheerio');
 const { normalizeToTaxonomy } = require('../constants/categories');
 const { computeTitleFingerprint } = require('../utils/fingerprint');
 const { logAuditEvent } = require('../observability/auditLogger');
+const { politeFetch, getSitemapsFromRobots } = require('./crawlerService');
+const { parseFeed, discoverFeedLinks } = require('./feedService');
+const { translateStory } = require('./translationService');
+
+// Feed entries older than this are skipped (0 disables the check).
+const FEED_MAX_ITEM_AGE_HOURS = Number(process.env.FEED_MAX_ITEM_AGE_HOURS || 72);
+const FEED_ACCEPT = 'application/rss+xml,application/atom+xml,application/xml;q=0.9,text/xml;q=0.9,*/*;q=0.5';
 
 const DEFAULT_LLM_API_URL = 'https://api.openai.com/v1/chat/completions';
 const DEFAULT_LLM_MODEL = 'gpt-4o-mini';
@@ -329,29 +336,6 @@ function getSourceNameFromUrl(sourceUrl, parsedName = '') {
   }
 }
 
-async function translateWithGoogleFree(text, sourceLang = 'en', targetLang = 'en') {
-  if (!text || sourceLang === targetLang) {
-    return text;
-  }
-  try {
-    const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${sourceLang}&tl=${targetLang}&dt=t&q=${encodeURIComponent(text)}`;
-    const res = await fetch(url);
-    if (!res.ok) {
-      throw new Error(`Google Translate returned status: ${res.status}`);
-    }
-    const data = await res.json();
-    if (data && data[0]) {
-      const translatedSentences = data[0]
-        .map((sentence) => sentence[0])
-        .filter(Boolean);
-      return translatedSentences.join('');
-    }
-    return text;
-  } catch (err) {
-    return text;
-  }
-}
-
 function truncateToSentences(text, maxWords = 75) {
   if (!text) {
     return '';
@@ -488,6 +472,11 @@ async function summarizeWithLlm(card, language) {
   };
 }
 
+/**
+ * Translate a story's title and summary between supported languages.
+ * Delegates to translationService (provider + cache); returns the original
+ * text with a fallbackReason when translation is unavailable.
+ */
 async function translateStoryContent(card, sourceLanguage = 'en', targetLanguage = 'en') {
   const normalizedSourceLanguage = normalizeLanguage(sourceLanguage);
   const normalizedTargetLanguage = normalizeLanguage(targetLanguage);
@@ -499,128 +488,40 @@ async function translateStoryContent(card, sourceLanguage = 'en', targetLanguage
     throw new Error('title or summary is required for translation.');
   }
 
+  const base = {
+    sourceLanguage: normalizedSourceLanguage,
+    targetLanguage: normalizedTargetLanguage
+  };
+
   if (normalizedSourceLanguage === normalizedTargetLanguage) {
     return {
       translated: false,
       title,
       summary,
       language: normalizedSourceLanguage,
-      sourceLanguage: normalizedSourceLanguage,
-      targetLanguage: normalizedTargetLanguage,
+      ...base,
       fallbackReason: 'already_in_target_language'
     };
   }
 
-  const apiKey = process.env.LLM_API_KEY;
-  if (!apiKey) {
-    try {
-      const translatedTitle = await translateWithGoogleFree(title, normalizedSourceLanguage, normalizedTargetLanguage);
-      const translatedSummary = await translateWithGoogleFree(summary, normalizedSourceLanguage, normalizedTargetLanguage);
-
-      const isSuccess = translatedTitle !== title || translatedSummary !== summary;
-
-      return {
-        translated: isSuccess,
-        title: translatedTitle,
-        summary: translatedSummary,
-        language: normalizedTargetLanguage,
-        sourceLanguage: normalizedSourceLanguage,
-        targetLanguage: normalizedTargetLanguage,
-        fallbackReason: isSuccess ? null : 'translation_noop'
-      };
-    } catch (err) {
-      return {
-        translated: false,
-        title,
-        summary,
-        language: normalizedSourceLanguage,
-        sourceLanguage: normalizedSourceLanguage,
-        targetLanguage: normalizedTargetLanguage,
-        fallbackReason: 'translation_failed'
-      };
+  const result = await translateStory(
+    { title, summary, source: cleanText(card?.source || '') },
+    {
+      sourceLanguage: normalizedSourceLanguage,
+      targetLanguage: normalizedTargetLanguage,
+      sourceLabel: toLanguageLabel(normalizedSourceLanguage),
+      targetLabel: toLanguageLabel(normalizedTargetLanguage)
     }
-  }
+  );
 
-  const apiUrl = process.env.LLM_API_URL || DEFAULT_LLM_API_URL;
-  const model = process.env.LLM_MODEL || DEFAULT_LLM_MODEL;
-  const sourceLabel = toLanguageLabel(normalizedSourceLanguage);
-  const targetLabel = toLanguageLabel(normalizedTargetLanguage);
-
-  const prompt = [
-    `Translate the following news content from ${sourceLabel} to ${targetLabel}.`,
-    'Preserve factual meaning and neutral tone.',
-    'Return ONLY valid JSON with keys "title" and "summary".'
-  ].join(' ');
-
-  const articlePayload = [
-    `Title: ${title}`,
-    `Summary: ${summary}`,
-    `Source: ${cleanText(card?.source || '')}`,
-    `URL: ${cleanText(card?.url || '')}`
-  ].join('\n');
-
-  const response = await fetch(apiUrl, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${apiKey}`
-    },
-    body: JSON.stringify({
-      model,
-      temperature: 0.1,
-      messages: [
-        {
-          role: 'system',
-          content: 'You are a precise news translation assistant.'
-        },
-        {
-          role: 'user',
-          content: `${prompt}\n\n${articlePayload}`
-        }
-      ]
-    })
-  });
-
-  if (!response.ok) {
-    return {
-      translated: false,
-      title,
-      summary,
-      language: normalizedSourceLanguage,
-      sourceLanguage: normalizedSourceLanguage,
-      targetLanguage: normalizedTargetLanguage,
-      fallbackReason: 'provider_unavailable'
-    };
-  }
-
-  const payload = await response.json();
-  const rawContent = cleanText(payload?.choices?.[0]?.message?.content || '');
-
-  try {
-    const parsed = JSON.parse(rawContent);
-    const translatedTitle = cleanText(parsed?.title || '') || title;
-    const translatedSummary = cleanText(parsed?.summary || '') || summary;
-
-    return {
-      translated: true,
-      title: translatedTitle,
-      summary: translatedSummary,
-      language: normalizedTargetLanguage,
-      sourceLanguage: normalizedSourceLanguage,
-      targetLanguage: normalizedTargetLanguage,
-      fallbackReason: null
-    };
-  } catch {
-    return {
-      translated: false,
-      title,
-      summary,
-      language: normalizedSourceLanguage,
-      sourceLanguage: normalizedSourceLanguage,
-      targetLanguage: normalizedTargetLanguage,
-      fallbackReason: 'invalid_provider_payload'
-    };
-  }
+  return {
+    translated: result.translated,
+    title: result.title,
+    summary: result.summary,
+    language: result.translated ? normalizedTargetLanguage : normalizedSourceLanguage,
+    ...base,
+    fallbackReason: result.fallbackReason
+  };
 }
 
 function validateUrlForIngestion(targetUrl) {
@@ -737,18 +638,8 @@ function hasKeywordOverlap(title, summary, minOverlapCount = 1) {
 async function fetchArticleDetails(url, title = '') {
   try {
     const normalizedUrl = validateUrlForIngestion(url);
-    const response = await fetch(normalizedUrl, {
-      headers: {
-        'User-Agent':
-          'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36',
-        Accept:
-          'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
-        'Accept-Language': 'en-IN,en;q=0.9,hi-IN;q=0.8',
-        'Cache-Control': 'no-cache',
-        Pragma: 'no-cache'
-      },
-      signal: AbortSignal.timeout(3000)
-    });
+    // politeFetch throws when robots.txt disallows the page; handled below.
+    const response = await politeFetch(normalizedUrl, { timeoutMs: 3000 });
     if (!response.ok) {
       return { title: '', summary: '', imageUrl: '' };
     }
@@ -855,28 +746,118 @@ async function enrichCardsWithDetailedSummaries(cards, maxConcurrency = 5) {
   return enriched;
 }
 
-async function fetchNewsCards(sourceUrl, language = 'en', maxItems = 20) {
-  const normalizedLanguage = normalizeLanguage(language);
+function isTooOld(publishedAt) {
+  if (!publishedAt || !FEED_MAX_ITEM_AGE_HOURS) return false;
+  return Date.now() - publishedAt.getTime() > FEED_MAX_ITEM_AGE_HOURS * 60 * 60 * 1000;
+}
 
-  const normalizedUrl = validateUrlForIngestion(sourceUrl);
+/** Turn parsed feed entries into cards, applying the same quality rules as HTML. */
+function cardsFromFeedEntries(entries, { sourceUrl, sourceName, language, maxItems, feedFormat }) {
+  const cards = [];
+  const seenKeys = new Set();
 
-  const response = await fetch(normalizedUrl, {
-    headers: {
-      'User-Agent':
-        'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36',
-      Accept:
-        'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
-      'Accept-Language': 'en-IN,en;q=0.9,hi-IN;q=0.8',
-      'Cache-Control': 'no-cache',
-      Pragma: 'no-cache'
+  for (const entry of entries) {
+    if (cards.length >= maxItems) break;
+    if (isTooOld(entry.publishedAt)) continue;
+
+    const title = cleanText(entry.title);
+    const url = entry.url;
+    const imageUrl = entry.imageUrl && !isGenericOrLogoImage(entry.imageUrl) ? entry.imageUrl : '';
+    const quality = validateCardQuality({ title, url, imageUrl });
+    if (!quality.pass) continue;
+
+    const key = `${title.toLowerCase()}::${url}`;
+    if (seenKeys.has(key)) continue;
+    seenKeys.add(key);
+
+    cards.push({
+      title,
+      summary: entry.description ? truncateToSentences(entry.description, 75) : '',
+      url,
+      imageUrl,
+      source: getSourceNameFromUrl(sourceUrl, sourceName || ''),
+      language,
+      publishedAt: entry.publishedAt,
+      titleFingerprint: computeTitleFingerprint(title),
+      rawMetadata: {
+        ingestMethod: 'feed',
+        feedFormat,
+        feedCategories: entry.categories.slice(0, 5),
+        qualityChecks: quality.reasons
+      }
+    });
+  }
+  return cards;
+}
+
+async function fetchFeed(feedUrl) {
+  const normalizedFeedUrl = validateUrlForIngestion(feedUrl);
+  const response = await politeFetch(normalizedFeedUrl, { accept: FEED_ACCEPT });
+  if (!response.ok) {
+    throw new Error(`Unable to fetch feed. Status: ${response.status}`);
+  }
+  const parsed = parseFeed(await response.text(), normalizedFeedUrl);
+  return { feedUrl: normalizedFeedUrl, ...parsed };
+}
+
+async function tryFeeds(candidates) {
+  for (const candidate of candidates) {
+    try {
+      const feed = await fetchFeed(candidate);
+      if (feed.format && feed.entries.length) return feed;
+    } catch {
+      // Try the next candidate.
     }
-  });
+  }
+  return null;
+}
 
+/**
+ * Find and read the best feed for a source.
+ *
+ * Order: the configured feedUrl; the source URL itself if it is a feed;
+ * feeds advertised on the page via <link rel="alternate">; news sitemaps
+ * listed in robots.txt. Returns { feed, pageHtml } where pageHtml is kept
+ * for the HTML fallback so the page is fetched at most once.
+ */
+async function resolveFeed(sourceUrl, configuredFeedUrl) {
+  if (configuredFeedUrl) {
+    const feed = await tryFeeds([configuredFeedUrl]);
+    if (feed) return { feed, pageHtml: null };
+  }
+
+  const response = await politeFetch(sourceUrl);
   if (!response.ok) {
     throw new Error(`Unable to fetch source. Status: ${response.status}`);
   }
+  const body = await response.text();
 
-  const html = await response.text();
+  const direct = parseFeed(body, sourceUrl);
+  if (direct.format && direct.entries.length) {
+    return { feed: { feedUrl: sourceUrl, ...direct }, pageHtml: null };
+  }
+
+  const advertised = discoverFeedLinks(body, sourceUrl).slice(0, 3);
+  let feed = await tryFeeds(advertised);
+
+  if (!feed) {
+    let sitemaps = [];
+    try {
+      sitemaps = (await getSitemapsFromRobots(sourceUrl)).filter((u) => /news/i.test(u)).slice(0, 2);
+    } catch {
+      sitemaps = [];
+    }
+    feed = await tryFeeds(sitemaps);
+  }
+
+  return { feed, pageHtml: body };
+}
+
+/**
+ * Extract cards from a publisher's HTML page. Used only when the source has no
+ * usable feed and robots.txt allows fetching the page.
+ */
+function extractCardsFromHtml(html, pageUrl, sourceUrl, language, maxItems) {
   const $ = cheerio.load(html);
   const cards = [];
   const seenKeys = new Set();
@@ -898,8 +879,8 @@ async function fetchNewsCards(sourceUrl, language = 'en', maxItems = 20) {
     const node = $(element);
     const title = extractPrimaryTitle(node);
     const summary = extractPrimarySummary(node);
-    const link = extractPrimaryLink(node, normalizedUrl, $);
-    const imageUrl = extractImageUrl(node, $, normalizedUrl);
+    const link = extractPrimaryLink(node, pageUrl, $);
+    const imageUrl = extractImageUrl(node, $, pageUrl);
     const source = cleanText(node.find('.source, .publisher, [data-source]').first().text());
     const resolvedSource = getSourceNameFromUrl(sourceUrl, source);
     const publishedAt = parseDate(
@@ -927,10 +908,11 @@ async function fetchNewsCards(sourceUrl, language = 'en', maxItems = 20) {
       url: link,
       imageUrl,
       source: resolvedSource,
-      language: normalizedLanguage,
+      language: language,
       publishedAt,
       titleFingerprint: computeTitleFingerprint(title),
       rawMetadata: {
+        ingestMethod: 'html',
         selectorMatched: true,
         qualityChecks: quality.reasons
       }
@@ -944,7 +926,7 @@ async function fetchNewsCards(sourceUrl, language = 'en', maxItems = 20) {
       }
 
       const node = $(element);
-      const link = resolveUrl(normalizedUrl, node.attr('href'));
+      const link = resolveUrl(pageUrl, node.attr('href'));
       if (!link) {
         return;
       }
@@ -1012,15 +994,53 @@ async function fetchNewsCards(sourceUrl, language = 'en', maxItems = 20) {
         url: link,
         imageUrl: '',
         source: getSourceNameFromUrl(sourceUrl, ''),
-        language: normalizedLanguage,
+        language: language,
         publishedAt: null,
         titleFingerprint: computeTitleFingerprint(title),
         rawMetadata: {
+          ingestMethod: 'html',
           selectorMatched: false,
           qualityChecks: quality.reasons
         }
       });
     });
+  }
+
+  return cards;
+}
+
+/**
+ * Collect cards for a news source.
+ *
+ * Feeds come first (decision D1). Scraping the page is a fallback, used only
+ * when no feed is found and robots.txt allows it. Every request identifies as
+ * VruttaantBot and respects robots.txt.
+ *
+ * @param {string} sourceUrl
+ * @param {string} language
+ * @param {number} maxItems
+ * @param {object} [options] { feedUrl, sourceName }
+ */
+async function fetchNewsCards(sourceUrl, language = 'en', maxItems = 20, options = {}) {
+  const normalizedLanguage = normalizeLanguage(language);
+  const normalizedUrl = validateUrlForIngestion(sourceUrl);
+
+  const { feed, pageHtml } = await resolveFeed(normalizedUrl, options.feedUrl);
+
+  let cards;
+  let ingestMethod;
+  if (feed) {
+    ingestMethod = 'feed';
+    cards = cardsFromFeedEntries(feed.entries, {
+      sourceUrl,
+      sourceName: options.sourceName,
+      language: normalizedLanguage,
+      maxItems,
+      feedFormat: feed.format
+    });
+  } else {
+    ingestMethod = 'html';
+    cards = extractCardsFromHtml(pageHtml, normalizedUrl, sourceUrl, normalizedLanguage, maxItems);
   }
 
   const enrichedCards = await enrichCardsWithDetailedSummaries(cards);
@@ -1053,6 +1073,9 @@ async function fetchNewsCards(sourceUrl, language = 'en', maxItems = 20) {
   return {
     sourceUrl: normalizedUrl,
     language: normalizedLanguage,
+    ingestMethod,
+    feedUrl: feed ? feed.feedUrl : '',
+    feedFormat: feed ? feed.format : null,
     totalFound: cardsWithAiSummary.length,
     cards: cardsWithAiSummary
   };
@@ -1060,6 +1083,8 @@ async function fetchNewsCards(sourceUrl, language = 'en', maxItems = 20) {
 
 module.exports = {
   fetchNewsCards,
+  cardsFromFeedEntries,
+  extractCardsFromHtml,
   // Exported for testing
   normalizeLanguage,
   normalizeCategory,
@@ -1079,6 +1104,5 @@ module.exports = {
   hasKeywordOverlap,
   isGenericOrLogoImage,
   truncateToSentences,
-  getSourceNameFromUrl,
-  translateWithGoogleFree
+  getSourceNameFromUrl
 };

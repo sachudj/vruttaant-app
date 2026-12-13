@@ -118,6 +118,37 @@ describe('newsSyncJob', () => {
       expect(consoleLogSpy).toHaveBeenCalledWith(expect.stringContaining('Background sync cycle completed.'));
     });
 
+    it('passes the stored feed URL and name, and records how the source was read', async () => {
+      isDatabaseConnected.mockReturnValue(true);
+      // loadSources() queries find().sort().lean().
+      NewsSource.find.mockReturnValue({
+        sort: jest.fn().mockReturnValue({
+          lean: jest.fn().mockResolvedValue([
+            { url: 'https://www.prajavani.net/', language: 'kn', maxItems: 15, name: 'Prajavani', feedUrl: 'https://www.prajavani.net/rss' }
+          ])
+        })
+      });
+      NewsSource.findOneAndUpdate.mockResolvedValue(null);
+      NewsSource.findOne.mockReturnValue({ lean: jest.fn().mockResolvedValue(null) });
+      fetchNewsCards.mockResolvedValue({
+        language: 'kn',
+        ingestMethod: 'feed',
+        feedUrl: 'https://www.prajavani.net/rss',
+        cards: []
+      });
+
+      await runSyncCycle();
+
+      expect(fetchNewsCards).toHaveBeenCalledWith('https://www.prajavani.net/', 'kn', 15, {
+        feedUrl: 'https://www.prajavani.net/rss',
+        sourceName: 'Prajavani'
+      });
+      expect(NewsSource.findOneAndUpdate).toHaveBeenCalledWith(
+        { url: 'https://www.prajavani.net/' },
+        { $set: { feedUrl: 'https://www.prajavani.net/rss', lastIngestMethod: 'feed' } }
+      );
+    });
+
     it('should handle errors gracefully during syncSource', async () => {
       isDatabaseConnected.mockReturnValue(true);
       NewsSource.find.mockReturnValue({

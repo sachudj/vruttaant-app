@@ -1,7 +1,8 @@
 const express = require('express');
 const { ingestNewsFromUrl, getNewsCards, getRecommendedCards, translateNewsStory } = require('../controllers/newsController');
 const { validateRequest } = require('../middleware/requestValidation');
-const { optionalAuth } = require('../middleware/authMiddleware');
+const { optionalAuth, verifyAccessToken, verifyUserExists } = require('../middleware/authMiddleware');
+const { requireAdmin } = require('../middleware/roleGuard');
 const {
   validateIngestPayload,
   validateCardsQuery,
@@ -18,7 +19,15 @@ router.get('/ingest/health', (req, res) => {
   });
 });
 
-router.post('/ingest', validateRequest('body', validateIngestPayload), ingestNewsFromUrl);
+// Ingest makes the server fetch a URL and publish its stories: admins only.
+router.post(
+  '/ingest',
+  verifyAccessToken,
+  verifyUserExists,
+  requireAdmin,
+  validateRequest('body', validateIngestPayload),
+  ingestNewsFromUrl
+);
 router.get('/cards', optionalAuth, validateRequest('query', validateCardsQuery), getNewsCards);
 router.get('/recommended', optionalAuth, validateRequest('query', validateRecommendedQuery), getRecommendedCards);
 router.post('/translate', validateRequest('body', validateTranslatePayload), translateNewsStory);

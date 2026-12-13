@@ -58,9 +58,26 @@ async function loadSources() {
 
 let cronJob = null;
 
-async function syncSource(url, language, maxItems = 20) {
+/**
+ * Remember how a source was read, so the next cycle goes straight to the feed
+ * instead of re-discovering it from the homepage.
+ */
+async function recordIngestInfo(url, parsedCards) {
+  const feedUrl = parsedCards.feedUrl || '';
+  const ingestMethod = parsedCards.ingestMethod || '';
+  if (!ingestMethod) return;
+  await Promise.resolve(
+    NewsSource.findOneAndUpdate({ url }, { $set: { feedUrl, lastIngestMethod: ingestMethod } })
+  ).catch(() => {}); // non-critical
+}
+
+async function syncSource(url, language, maxItems = 20, options = {}) {
   try {
-    const parsedCards = await fetchNewsCards(url, language, maxItems);
+    const parsedCards = await fetchNewsCards(url, language, maxItems, {
+      feedUrl: options.feedUrl || '',
+      sourceName: options.name || ''
+    });
+    await recordIngestInfo(url, parsedCards);
 
     if (!parsedCards.cards.length) {
       return { url, status: 'no_cards_found' };
@@ -174,7 +191,10 @@ async function runSyncCycle() {
 
   const sources = await loadSources();
   for (const source of sources) {
-    const result = await syncSource(source.url, source.language, source.maxItems);
+    const result = await syncSource(source.url, source.language, source.maxItems, {
+      feedUrl: source.feedUrl,
+      name: source.name
+    });
     if (result.status === 'success') {
       console.log(
         `[newsSyncJob] Synced ${source.url} (${source.language}) - ${result.persistedCount} stories.`

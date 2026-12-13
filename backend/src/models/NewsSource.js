@@ -41,6 +41,19 @@ const newsSourceSchema = new mongoose.Schema(
       max: 1,
       index: true
     },
+    // RSS/Atom feed or news sitemap for this source. Set by an admin, or
+    // discovered automatically during sync. Empty means "not found yet".
+    feedUrl: {
+      type: String,
+      default: '',
+      trim: true
+    },
+    // How the last successful sync read the source: 'feed' or 'html'.
+    lastIngestMethod: {
+      type: String,
+      enum: ['', 'feed', 'html'],
+      default: ''
+    },
     lastSyncedAt: {
       type: Date,
       default: null

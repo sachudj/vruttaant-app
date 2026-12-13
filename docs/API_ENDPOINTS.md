@@ -54,7 +54,7 @@ Setup after import:
 | Method | Path | Auth | Description |
 | --- | --- | --- | --- |
 | GET | `/api/v1/news/ingest/health` | Public | Route health |
-| POST | `/api/v1/news/ingest` | Public | Scrape and optionally persist articles |
+| POST | `/api/v1/news/ingest` | Admin | Fetch a source URL (public addresses only, `robots.txt` respected) and optionally save its stories |
 | GET | `/api/v1/news/cards` | Optional auth | Feed cards with pagination/filter/sort |
 | GET | `/api/v1/news/recommended` | Optional auth | Recommendation feed |
 | POST | `/api/v1/news/translate` | Public | Translate a story payload |
@@ -166,7 +166,7 @@ Common `/auth/social` failure responses:
 | GET | `/api/v1/admin/cohorts/stats` | Admin | Cohort aggregate stats |
 | GET | `/api/v1/admin/cohorts/:cohortId/users` | Admin | Paginated users in cohort |
 | GET | `/api/v1/admin/sources` | Admin | List source registry entries (`language`, `includeDisabled`, `includeSuspended` filters) |
-| PATCH | `/api/v1/admin/sources/:sourceId` | Admin | Update one source (enable/disable, priority, reliability, suspension) |
+| PATCH | `/api/v1/admin/sources/:sourceId` | Admin | Update one source (enable/disable, priority, reliability, suspension, `feedUrl`; empty `feedUrl` re-enables auto-discovery) |
 | PATCH | `/api/v1/admin/sources/language/:language` | Admin | Bulk update all sources for a language |
 
 ### Public Badge Catalog

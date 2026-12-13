@@ -9,6 +9,7 @@ const {
   isGenericOrLogoImage,
   getSourceNameFromUrl
 } = require('../services/newsIngestionService');
+const { politeFetch } = require('../services/crawlerService');
 const { logAuditEvent } = require('../observability/auditLogger');
 
 function parseLimit(raw) {
@@ -21,15 +22,7 @@ function parseLimit(raw) {
 
 async function findCorrectArticleUrl(indexUrl, title) {
   try {
-    const response = await fetch(indexUrl, {
-      headers: {
-        'User-Agent':
-          'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36',
-        Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
-        'Accept-Language': 'en-IN,en;q=0.9,hi-IN;q=0.8',
-      },
-      signal: AbortSignal.timeout(3000)
-    });
+    const response = await politeFetch(indexUrl, { timeoutMs: 3000 });
     if (!response.ok) return null;
     const html = await response.text();
     const $ = cheerio.load(html);

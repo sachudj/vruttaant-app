@@ -22,6 +22,10 @@ jest.mock('../src/models/NewsCard', () => ({
   countDocuments: jest.fn()
 }));
 
+jest.mock('../src/models/User', () => ({
+  findById: jest.fn()
+}));
+
 jest.mock('../src/config/database', () => ({
   connectDatabase: jest.fn().mockResolvedValue(true),
   isDatabaseConnected: jest.fn(),
@@ -31,7 +35,24 @@ jest.mock('../src/config/database', () => ({
 const { fetchNewsCards } = require('../src/services/newsIngestionService');
 const NewsCard = require('../src/models/NewsCard');
 const { isDatabaseConnected } = require('../src/config/database');
+const User = require('../src/models/User');
 const { app } = require('../src/index');
+// POST /news/ingest is admin-only: sign requests as an existing admin.
+// These tests run in production mode, which requires a configured JWT secret.
+process.env.JWT_ACCESS_SECRET = process.env.JWT_ACCESS_SECRET || 'contract-test-access-secret';
+const jwtForIngest = require('jsonwebtoken');
+const INGEST_ADMIN_ID = '64b7f0c2a1b2c3d4e5f60799';
+const ingestAdminToken = jwtForIngest.sign(
+  { sub: INGEST_ADMIN_ID, role: 'admin', email: 'admin@example.com' },
+  process.env.JWT_ACCESS_SECRET || 'dev-access-secret-change-me'
+);
+const ingestAdmin = { _id: INGEST_ADMIN_ID, email: 'admin@example.com', role: 'admin' };
+function mockIngestAdmin() {
+  User.findById.mockImplementation(() =>
+    Object.assign(Promise.resolve(ingestAdmin), { lean: () => Promise.resolve(null) })
+  );
+}
+
 
 function expectExactKeys(object, expectedKeys) {
   expect(Object.keys(object).sort()).toEqual([...expectedKeys].sort());
@@ -51,6 +72,7 @@ describe('API contract', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    mockIngestAdmin();
 
     mockChain.sort.mockReturnValue(mockChain);
     mockChain.skip.mockReturnValue(mockChain);
@@ -93,6 +115,7 @@ describe('API contract', () => {
 
     const response = await request(app)
       .post('/api/v1/news/ingest')
+      .set('Authorization', `Bearer ${ingestAdminToken}`)
       .send({
         url: 'https://example.com/news',
         language: 'en',
@@ -175,6 +198,7 @@ describe('API contract', () => {
   it('keeps validation error envelope shape stable for bad ingest requests', async () => {
     const response = await request(app)
       .post('/api/v1/news/ingest')
+      .set('Authorization', `Bearer ${ingestAdminToken}`)
       .send({ url: 'not-a-valid-url' });
 
     expect(response.statusCode).toBe(400);

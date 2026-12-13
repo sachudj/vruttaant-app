@@ -8,6 +8,7 @@ const pushNotificationService = require('../services/pushNotificationService');
 const { isRedisConnected } = require('../config/redis');
 const { getMetricsSnapshot } = require('../observability/metrics');
 const { AppError } = require('../middleware/errorHandler');
+const { validateUrlForIngestion } = require('../services/newsIngestionService');
 
 const SUPPORTED_LANGUAGE_ALIASES = {
   en: 'en', english: 'en',
@@ -388,6 +389,19 @@ async function updateNewsSource(req, res, next) {
         throw new AppError(400, 'Unsupported language value.');
       }
       patch.language = normalized;
+    }
+
+    if (body.feedUrl !== undefined) {
+      const raw = String(body.feedUrl || '').trim();
+      if (!raw) {
+        patch.feedUrl = '';
+      } else {
+        try {
+          patch.feedUrl = validateUrlForIngestion(raw);
+        } catch {
+          throw new AppError(400, 'feedUrl must be a public http(s) URL.');
+        }
+      }
     }
 
     if (body.clearSuspension === true || body.clearSuspension === 'true') {

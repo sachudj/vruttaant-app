@@ -60,23 +60,24 @@ Goal: an honest, shippable base.
 
 - [x] Correct README status and feature claims; align documented and CI Node versions (Node 24 LTS, `.nvmrc`)
 - [x] Application ID `in.vruttaant.app`
-- [ ] Register `in.vruttaant.app` in Firebase and replace `mobile_app/app/google-services.json`
+- [ ] Register `in.vruttaant.app` in Firebase and replace `mobile_app/app/google-services.json` (manual)
 - [x] Release keystore via CI secrets or local `keystore.properties`; R8 minification + keep rules
 - [x] Disable cleartext traffic for release builds (allowed in debug only)
 - [x] Exclude sign-in tokens and feed cache from Android backup
 - [x] Remove committed APK from git; Release workflow builds APK + AAB on `v*` tags
 - [x] Split scheduled jobs into a separate worker process with Redis locking (`npm run worker`)
-- [x] Render blueprint: `vruttaant-api` (web) + `vruttaant-worker`
+- [x] Render blueprint: free `vruttaant-api` running jobs; paid `vruttaant-worker` ready for later
 - [ ] Separate staging and production environments on Render
 
 ### Phase 1 — Content pipeline v2
 
 Goal: legal, reliable, de-duplicated news.
 
-- [ ] Feed-first ingestion (RSS / Atom / news sitemaps); scraping only where permitted
-- [ ] `robots.txt` compliance and per-source crawl policy; attribution + link-out on every card
+- [x] Feed-first ingestion (RSS / Atom / news sitemaps, auto-discovered); HTML scraping only as a fallback
+- [x] `robots.txt` compliance with an honest `VruttaantBot` user agent; per-source `feedUrl`
+- [ ] Attribution + link-out on every card (verify in the app)
 - [ ] Do not re-host publisher images without permission; use thumbnails/links per agreement
-- [ ] Replace unofficial translation with a sanctioned provider; cache translations
+- [x] Replace unofficial translation with the existing AI model (swappable provider); translations cached in MongoDB
 - [ ] Story clustering across sources and languages (embeddings + title fingerprints)
 - [ ] Summary quality gates: factual-consistency check, length, neutral tone; human review queue
 - [ ] Admin / editorial web panel over the existing admin API (sources, review, takedowns)
@@ -85,7 +86,7 @@ Goal: legal, reliable, de-duplicated news.
 
 Goal: the reason to choose Vruttaant.
 
-- [ ] App UI in all launch languages via Android resources; Indic fonts; Urdu RTL
+- [ ] App UI in the launch languages (English, Hindi, Kannada) via Android resources; Indic fonts
 - [ ] Location preference (state / district) and region tagging of stories
 - [ ] Sub-topics, follow / mute sources and topics
 - [ ] Notifications per language, region and topic; respect quiet hours
@@ -109,11 +110,9 @@ Goal: a public Play Store release.
 - [ ] Web app and/or iOS
 - [ ] Publisher partnership programme and revenue model (ads / sponsorships)
 
-## Open decisions
+## Decisions and manual work
 
-1. **Content strategy** — feeds + link-out only, publisher partnerships, or an in-house
-   editorial team? This determines much of Phase 1.
-2. **Launch languages** — recommend 3–4 done well (e.g. English, Hindi, Marathi and one
-   southern language) rather than all 11 at launch.
-3. **Running-cost budget** — LLM summaries, translation, TTS and hosting each carry monthly
-   costs; set a budget per active user.
+- [DECISIONS.md](./DECISIONS.md): decisions and their answers. Content: feeds + links. Translation:
+  existing AI model. Launch languages: English, Hindi, Kannada. Hosting: free for now.
+- [MANUAL_TASKS.md](./MANUAL_TASKS.md): work that needs your accounts or devices (Firebase,
+  signing keys, Render, domain, Play Console).
