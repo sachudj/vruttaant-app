@@ -131,3 +131,25 @@ describe('helpers', () => {
     expect(safeHttpUrl('not a url')).toBe('');
   });
 });
+
+describe('web page rate limit', () => {
+  test('story pages answer 429 after the limit', async () => {
+    jest.resetModules();
+    process.env.WEB_RATE_LIMIT_MAX = '2';
+    let limitedApp;
+    jest.isolateModules(() => {
+      limitedApp = require('../src/index').app;
+    });
+    const NewsCardMock = require('../src/models/NewsCard');
+    NewsCardMock.findOne.mockReturnValue({ lean: jest.fn().mockResolvedValue(null) });
+    try {
+      const statuses = [];
+      for (let i = 0; i < 3; i += 1) {
+        statuses.push((await request(limitedApp).get(`/story/${ID}`)).status);
+      }
+      expect(statuses).toEqual([404, 404, 429]);
+    } finally {
+      delete process.env.WEB_RATE_LIMIT_MAX;
+    }
+  });
+});
