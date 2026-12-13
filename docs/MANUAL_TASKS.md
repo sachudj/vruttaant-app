@@ -48,6 +48,7 @@ The Kannada text is new and was not written by a native speaker.
 
 - [ ] On a phone, open a Kannada story and tap the headphones button. If it says read-aloud is not available, install the voice: Settings → System → Languages → Text-to-speech → Google → Install voice data → Kannada
 - [ ] Note whether the voice is good enough in Kannada and Hindi (this answers decision D5)
+
 ### 3c. Close the CodeQL alert for the crawler (one click)
 
 CodeQL reports "server-side request forgery" where the crawler fetches a source URL
