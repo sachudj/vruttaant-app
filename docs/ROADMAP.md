@@ -1,0 +1,116 @@
+# Vruttaant Roadmap: From Prototype to Production
+
+_Last updated: 13 December 2026_
+
+## Vision
+
+Vruttaant is a short-format news app in the spirit of Inshorts, built **regional-first**:
+readers choose their language, their topics and their place (state / district), and get a
+concise, neutral "chronicle" of what matters to them, in their own script.
+
+## Where we stand (December 2026)
+
+| Area | State |
+|---|---|
+| Backend (Node/Express/MongoDB/Redis) | ~7.5k lines; 54 test suites / 776 tests passing; lint clean (warnings only) |
+| Ingestion | Cheerio scraping of 30+ sources across 11 languages (en, hi, bn, mr, te, ta, gu, ur, kn, or, ml); AI summaries + category classification |
+| Product features | Auth (JWT + Google/Apple), bookmarks, FCM push, daily digest, trending, recommendations, analytics, badges, cohorts, admin API |
+| Android app (Kotlin/Compose) | ~4.2k lines; swipe feed, topic onboarding, bookmarks, settings, offline cache; UI strings in en/hi only |
+| Activity | Last feature work 22 June 2026; only Dependabot updates since |
+
+The README's claim that the platform is "complete and ready for production" is not accurate
+yet; the gaps below need closing first.
+
+## Production blockers
+
+1. **Content sourcing (highest risk).** Homepages are scraped, images stored and articles
+   rewritten by an LLM. At scale this invites legal notices, IP blocks and constant parser
+   breakage. Move to RSS / official feeds, honour `robots.txt`, always attribute and link to
+   the original, and pursue publisher agreements.
+2. **Unofficial translation endpoint.** `translateWithGoogleFree` in
+   `backend/src/services/newsIngestionService.js` calls `translate.googleapis.com` with
+   `client=gtx`, which is not a sanctioned API. Replace with a paid MT service, self-hosted
+   AI4Bharat IndicTrans2, or the existing LLM.
+3. **App UI only in English and Hindi.** `Localizations.kt` hard-codes two languages. Move
+   to Android string resources (`values-xx`), per-app language support, Indic fonts and RTL
+   layout for Urdu.
+4. **No story model.** Each `(url, language)` is a separate card, so one event covered by
+   many outlets appears many times. Introduce a canonical **Story** that clusters articles
+   across sources and languages, with per-language versions.
+5. **Scheduled jobs run in the web process.** `node-cron` jobs (news sync, trend score,
+   digest) would run once per instance. Move them to a dedicated worker with a Redis-backed
+   queue (e.g. BullMQ).
+6. **Android release config.** `applicationId = "com.example.mobile_app"` (rejected by Play),
+   release signed with the debug key, minification off, cleartext traffic allowed, built APK
+   committed to git.
+7. **Smaller items.** CI uses Node 20 while docs say 25; Render service is named
+   `vruttaant-backend-test`; recommendations learn only from bookmarks though swipe/dwell
+   events are already captured; admin API has no UI.
+
+## Differentiator
+
+The tagline promises **local** events, but users have no location today. Language +
+district + topics is what sets Vruttaant apart. Audio summaries (Indic text-to-speech) are a
+strong second.
+
+## Phases
+
+### Phase 0 — Stabilise (1–2 weeks)
+
+Goal: an honest, shippable base.
+
+- [ ] Correct README status and feature claims; align documented and CI Node versions (LTS)
+- [ ] Real `applicationId` (e.g. `in.vruttaant.app`), release keystore via CI secrets, R8 minification + ProGuard rules
+- [ ] Disable cleartext traffic for release builds (debug-only network security config)
+- [ ] Remove committed APK from git; publish builds as CI / GitHub Release artifacts
+- [ ] Split scheduled jobs into a separate worker process with a Redis-backed queue and locking
+- [ ] Rename Render services per environment (staging / production)
+
+### Phase 1 — Content pipeline v2
+
+Goal: legal, reliable, de-duplicated news.
+
+- [ ] Feed-first ingestion (RSS / Atom / news sitemaps); scraping only where permitted
+- [ ] `robots.txt` compliance and per-source crawl policy; attribution + link-out on every card
+- [ ] Do not re-host publisher images without permission; use thumbnails/links per agreement
+- [ ] Replace unofficial translation with a sanctioned provider; cache translations
+- [ ] Story clustering across sources and languages (embeddings + title fingerprints)
+- [ ] Summary quality gates: factual-consistency check, length, neutral tone; human review queue
+- [ ] Admin / editorial web panel over the existing admin API (sources, review, takedowns)
+
+### Phase 2 — Regional-first product
+
+Goal: the reason to choose Vruttaant.
+
+- [ ] App UI in all launch languages via Android resources; Indic fonts; Urdu RTL
+- [ ] Location preference (state / district) and region tagging of stories
+- [ ] Sub-topics, follow / mute sources and topics
+- [ ] Notifications per language, region and topic; respect quiet hours
+- [ ] Ranking that learns from swipes, dwell time and shares, not only bookmarks
+- [ ] Audio summaries (Indic TTS)
+
+### Phase 3 — Launch
+
+Goal: a public Play Store release.
+
+- [ ] Privacy policy, terms, in-app consent and account deletion (DPDP Act 2023)
+- [ ] Play Console data safety form; content-policy review for news apps
+- [ ] Crash reporting (Crashlytics / Sentry Android) and product analytics
+- [ ] Managed MongoDB (Atlas) and Redis; backups verified; alerting live
+- [ ] Load test against production-like infra; SLOs agreed
+- [ ] Play testing tracks: internal → closed → open → production
+
+### Phase 4 — Growth
+
+- [ ] Home-screen widgets, offline packs
+- [ ] Web app and/or iOS
+- [ ] Publisher partnership programme and revenue model (ads / sponsorships)
+
+## Open decisions
+
+1. **Content strategy** — feeds + link-out only, publisher partnerships, or an in-house
+   editorial team? This determines much of Phase 1.
+2. **Launch languages** — recommend 3–4 done well (e.g. English, Hindi, Marathi and one
+   southern language) rather than all 11 at launch.
+3. **Running-cost budget** — LLM summaries, translation, TTS and hosting each carry monthly
+   costs; set a budget per active user.

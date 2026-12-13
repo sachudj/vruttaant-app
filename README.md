@@ -52,6 +52,7 @@ Detailed guides are located in the `docs/` directory:
 2. **[Development Guide](./docs/DEVELOPMENT.md)**: Workspace configuration, quicksetup steps, database commands, and native Android / backend testing workflows.
 3. **[API Endpoints Reference](./docs/API_ENDPOINTS.md)**: Complete REST endpoints and request/response specifications.
 4. **[Deployment Runbook](./docs/DEPLOYMENT.md)**: Multi-environment setups, rollback procedures, alerting rule checklists, and database backups.
+5. **[Roadmap](./docs/ROADMAP.md)**: Path from prototype to production, current gaps and phased plan.
 
 ## Tech Stack
 
