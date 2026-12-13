@@ -12,6 +12,7 @@ val envFilePath = project.findProperty("envFile") as? String ?: "../env/producti
 val envFile = file(envFilePath)
 var apiBaseUrl = "https://api.vruttaant.app"
 var appFlavor = "production"
+var sentryDsn = ""
 
 if (envFile.exists()) {
     try {
@@ -24,10 +25,21 @@ if (envFile.exists()) {
         if (flavorMatch != null) {
             appFlavor = flavorMatch.groupValues[1]
         }
+        val sentryMatch = Regex("\"SENTRY_DSN\"\\s*:\\s*\"([^\"]*)\"").find(text)
+        if (sentryMatch != null) {
+            sentryDsn = sentryMatch.groupValues[1]
+        }
     } catch (e: Exception) {
         logger.warn("Failed to parse env file: $e")
     }
 }
+
+// Crash reporting (decision D6: Sentry). The DSN comes from the VRUTTAANT_SENTRY_DSN
+// environment variable (CI secret) or SENTRY_DSN in the env file. Empty means off.
+// SENTRY_PROGUARD_UUID links a release build to the R8 mapping uploaded for it, so
+// Sentry can show readable stack traces.
+System.getenv("VRUTTAANT_SENTRY_DSN")?.takeIf { it.isNotBlank() }?.let { sentryDsn = it }
+val sentryProguardUuid = System.getenv("SENTRY_PROGUARD_UUID")?.takeIf { it.isNotBlank() } ?: ""
 
 // Release signing. Values come from environment variables (CI) or from an
 // untracked keystore.properties next to this file (local). When none are set
@@ -63,6 +75,8 @@ android {
         
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
         buildConfigField("String", "FLAVOR", "\"$appFlavor\"")
+        buildConfigField("String", "SENTRY_DSN", "\"$sentryDsn\"")
+        buildConfigField("String", "SENTRY_PROGUARD_UUID", "\"$sentryProguardUuid\"")
     }
 
     signingConfigs {
@@ -167,5 +181,8 @@ dependencies {
   // Firebase
   implementation(platform(libs.firebase.bom))
   implementation(libs.firebase.messaging)
+
+  // Crash reporting (decision D6)
+  implementation(libs.sentry.android.core)
 }
 

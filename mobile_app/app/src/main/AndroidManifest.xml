@@ -32,6 +32,11 @@
             </intent-filter>
         </activity>
 
+        <!-- Sentry starts from MyApplication, only when a DSN is set (CrashReporting.kt). -->
+        <meta-data
+            android:name="io.sentry.auto-init"
+            android:value="false" />
+
         <!-- Background pushes use this channel when the server names none. -->
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"

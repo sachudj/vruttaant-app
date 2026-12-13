@@ -3,7 +3,7 @@
 Work that needs your accounts, devices or money, so it can't be done from code.
 Tick items off as you go. Decisions waiting on you are in [DECISIONS.md](./DECISIONS.md).
 
-_Last updated: 13 December 2026_
+_Last updated: 14 December 2026_
 
 ## Needed before the first release build
 
@@ -28,6 +28,22 @@ Without these, the Release workflow produces unsigned builds that can't go to th
   - `ANDROID_KEYSTORE_PASSWORD`
   - `ANDROID_KEY_ALIAS` (`upload` if you used the command above)
   - `ANDROID_KEY_PASSWORD`
+
+### 2a. Set up Sentry for crash reports (decision D6)
+The app reports crashes to Sentry only when the build has a DSN. Without these secrets the
+release build still works, just without crash reports.
+
+- [ ] sentry.io → create an account (free plan) and two projects: **Node.js** `vruttaant-api`
+      and **Android** `vruttaant-android`
+- [ ] In each project: Settings → Security & Privacy → turn on **Prevent storing of IP addresses**
+- [ ] Render → `vruttaant-api` → Environment: set `SENTRY_DSN` to the `vruttaant-api` DSN
+      (Settings → Client Keys (DSN))
+- [ ] GitHub → Settings → Secrets and variables → Actions → add:
+  - `ANDROID_SENTRY_DSN`: the `vruttaant-android` DSN
+  - `SENTRY_AUTH_TOKEN`: Sentry → Settings → Auth Tokens → Create (organization token)
+  - `SENTRY_ORG`: your organization slug (in the Sentry URL)
+  - `SENTRY_ANDROID_PROJECT`: `vruttaant-android`
+- [ ] After the next tagged release, check the Release workflow shows no Sentry warnings
 
 ### 3. Test a release build on a real phone
 Release builds now use R8 code shrinking, which can break things at runtime that the build can't catch.
