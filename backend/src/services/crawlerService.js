@@ -1,4 +1,5 @@
 const robotsParser = require('robots-parser');
+const { fetchPublic, BlockedAddressError } = require('./publicFetch');
 
 /**
  * Polite crawling for news sources: an honest user agent and robots.txt
@@ -30,7 +31,7 @@ function getUserAgent() {
 async function loadRobots(origin) {
   const robotsUrl = `${origin}/robots.txt`;
   try {
-    const response = await fetch(robotsUrl, {
+    const response = await fetchPublic(robotsUrl, {
       headers: { 'User-Agent': getUserAgent(), Accept: 'text/plain,*/*;q=0.5' },
       signal: AbortSignal.timeout(ROBOTS_FETCH_TIMEOUT_MS)
     });
@@ -99,23 +100,32 @@ class RobotsDisallowedError extends Error {
   }
 }
 
-/**
- * Fetch a publisher URL with the crawler's user agent, after checking robots.txt.
- * Throws RobotsDisallowedError when the URL may not be fetched.
- */
-async function politeFetch(url, { accept, timeoutMs = 8000 } = {}) {
+async function assertAllowedByRobots(url) {
   if (!(await isAllowedByRobots(url))) {
     const { unreachable } = await getRobotsEntry(url);
     throw new RobotsDisallowedError(url, { unreachable });
   }
-  return fetch(url, {
-    headers: {
-      'User-Agent': getUserAgent(),
-      Accept: accept || 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-      'Accept-Language': 'en-IN,en;q=0.9,hi-IN;q=0.8,kn-IN;q=0.8'
+}
+
+/**
+ * Fetch a publisher URL with the crawler's user agent.
+ * Only public http(s) addresses are reached, and robots.txt is checked for the
+ * URL and for every redirect target. Throws RobotsDisallowedError when a URL
+ * may not be fetched and BlockedAddressError for non-public addresses.
+ */
+async function politeFetch(url, { accept, timeoutMs = 8000 } = {}) {
+  return fetchPublic(
+    url,
+    {
+      headers: {
+        'User-Agent': getUserAgent(),
+        Accept: accept || 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'Accept-Language': 'en-IN,en;q=0.9,hi-IN;q=0.8,kn-IN;q=0.8'
+      },
+      signal: AbortSignal.timeout(timeoutMs)
     },
-    signal: AbortSignal.timeout(timeoutMs)
-  });
+    { beforeRequest: assertAllowedByRobots }
+  );
 }
 
 function clearRobotsCache() {
@@ -130,5 +140,6 @@ module.exports = {
   getSitemapsFromRobots,
   politeFetch,
   RobotsDisallowedError,
+  BlockedAddressError,
   clearRobotsCache
 };
