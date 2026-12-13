@@ -4,6 +4,9 @@ const NewsCard = require('../models/NewsCard');
 const NotificationDevice = require('../models/NotificationDevice');
 const pushNotificationService = require('../services/pushNotificationService');
 const digestEmailService = require('../services/digestEmailService');
+const { withJobLock } = require('./jobLock');
+
+const DAILY_DIGEST_LOCK_TTL_MS = Number(process.env.DAILY_DIGEST_LOCK_TTL_MS || 60 * 60 * 1000);
 
 /**
  * Job to send Daily Digest to users who have opted in.
@@ -117,11 +120,24 @@ async function sendDailyDigest() {
  * By default, runs every day at 08:00 AM.
  * Cron expression: "0 8 * * *"
  */
-function startCronJob(schedule = '0 8 * * *') {
+let cronJob = null;
+
+function startCronJob(schedule = process.env.DAILY_DIGEST_CRON_SCHEDULE || '0 8 * * *') {
   console.info({ schedule }, 'Registering daily digest cron job');
-  cron.schedule(schedule, () => {
-    sendDailyDigest();
-  });
+  cronJob = cron.schedule(
+    schedule,
+    () => {
+      void withJobLock('daily-digest', DAILY_DIGEST_LOCK_TTL_MS, sendDailyDigest);
+    },
+    { timezone: process.env.DAILY_DIGEST_TIMEZONE || 'Asia/Kolkata' }
+  );
+}
+
+function stopCronJob() {
+  if (cronJob) {
+    cronJob.stop();
+    cronJob = null;
+  }
 }
 
 // If run directly from command line
@@ -143,5 +159,6 @@ if (require.main === module) {
 
 module.exports = {
   sendDailyDigest,
-  startCronJob
+  startCronJob,
+  stopCronJob
 };

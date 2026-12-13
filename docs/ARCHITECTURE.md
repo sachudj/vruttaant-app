@@ -76,7 +76,7 @@ vruttaant-app/
 - **HTML Parsing**: Cheerio 1.0.0
 - **CORS**: cors 2.8.5
 - **Environment**: dotenv 17.4.2
-- **Runtime**: Node.js 25.9.0
+- **Runtime**: Node.js 24 LTS (pinned in `.nvmrc`)
 
 ### Mobile
 - **Framework**: Jetpack Compose (UI)
@@ -114,6 +114,12 @@ vruttaant-app/
    - Returns parsed cards with persistence status
    - Shows count of new vs. updated documents
    - Includes preview of first 5 cards
+
+## Processes
+
+- **Web (`npm start`)**: serves the HTTP API.
+- **Worker (`npm run worker`)**: runs scheduled jobs (news sync every 2 hours, trend scores hourly, optional daily digest). Each run takes a Redis lock so jobs never run twice at once.
+- Outside production the web process also runs the jobs, for a one-command local setup. `RUN_JOBS_IN_WEB` overrides this.
 
 ## Port Configuration
 

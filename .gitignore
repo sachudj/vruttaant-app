@@ -157,3 +157,13 @@ vite.config.ts.timestamp-*
 
 # Firebase related
 **/firebase-service-account.json
+
+# Build outputs are published by CI (GitHub Releases), never committed
+artifacts/
+*.apk
+*.aab
+
+# Android release signing material
+keystore.properties
+*.jks
+*.keystore

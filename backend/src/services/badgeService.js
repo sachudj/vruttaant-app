@@ -164,7 +164,7 @@ const initializeBadgeDefinitions = async () => {
       await Badge.findOneAndUpdate(
         { badgeId: badgeDef.badgeId },
         badgeDef,
-        { upsert: true, new: true }
+        { upsert: true, returnDocument: 'after' }
       );
     }
     console.log(`✓ Badge definitions initialized (${defaultBadges.length} badges)`);
@@ -548,7 +548,7 @@ const markBadgeAsViewed = async (userId, badgeId) => {
     const userBadge = await UserBadge.findOneAndUpdate(
       { userId, badgeIdStr: badgeId },
       { viewedAt: new Date() },
-      { new: true }
+      { returnDocument: 'after' }
     );
 
     if (!userBadge) {

@@ -3,6 +3,9 @@ const { fetchNewsCards } = require('../services/newsIngestionService');
 const NewsCard = require('../models/NewsCard');
 const NewsSource = require('../models/NewsSource');
 const { isDatabaseConnected } = require('../config/database');
+const { withJobLock } = require('./jobLock');
+
+const NEWS_SYNC_LOCK_TTL_MS = Number(process.env.NEWS_SYNC_LOCK_TTL_MS || 90 * 60 * 1000);
 
 const SOURCE_FAIL_THRESHOLD = Number(process.env.NEWS_SOURCE_FAIL_THRESHOLD || 3);
 const SOURCE_RETRY_COOLDOWN_MINUTES = Number(process.env.NEWS_SOURCE_RETRY_COOLDOWN_MINUTES || 120);
@@ -193,13 +196,13 @@ function startNewsSyncJob() {
 
   console.log(`[newsSyncJob] Scheduling background sync with expression: ${schedule}`);
   cronJob = cron.schedule(schedule, () => {
-    void runSyncCycle();
+    void withJobLock('news-sync', NEWS_SYNC_LOCK_TTL_MS, runSyncCycle);
   });
 
   // Run immediately at boot in development environment so developer doesn't have to wait
   if (process.env.NODE_ENV === 'development' || !process.env.NODE_ENV) {
     console.log('[newsSyncJob] Triggering initial sync run at boot in development environment...');
-    void runSyncCycle();
+    void withJobLock('news-sync', NEWS_SYNC_LOCK_TTL_MS, runSyncCycle);
   }
 }
 

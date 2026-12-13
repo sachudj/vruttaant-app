@@ -23,8 +23,11 @@ const {
   metricsMiddleware,
   metricsHandler
 } = require('./observability/metrics');
-const { startNewsSyncJob, stopNewsSyncJob } = require('./jobs/newsSyncJob');
-const { startTrendScoreJob, stopTrendScoreJob } = require('./jobs/trendScoreJob');
+const {
+  shouldRunJobsInWeb,
+  startScheduledJobs,
+  stopScheduledJobs
+} = require('./jobs/scheduler');
 const { runMigrations } = require('./migrations/runner');
 const { eventCaptureMiddleware } = require('./middleware/eventCapture');
 const { initializeBadgeDefinitions } = require('./services/badgeService');
@@ -216,16 +219,18 @@ async function bootstrap() {
   }
   const server = await startServer(PORT);
 
-  startNewsSyncJob();
-  startTrendScoreJob();
+  if (shouldRunJobsInWeb()) {
+    startScheduledJobs();
+  } else {
+    console.log('[jobs] Scheduled jobs run in the worker process (RUN_JOBS_IN_WEB is off).');
+  }
 
   const gracefulShutdown = createGracefulShutdown({
     server,
     startShutdown: inFlightRequests.startShutdown,
     getActiveRequests: inFlightRequests.getActiveRequests,
     closeDatabase: async () => {
-      stopNewsSyncJob();
-      stopTrendScoreJob();
+      stopScheduledJobs();
       await closeRedis();
       if (mongoose.connection.readyState === 1) {
         await mongoose.connection.close();

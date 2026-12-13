@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.compose.compiler)
@@ -27,25 +29,61 @@ if (envFile.exists()) {
     }
 }
 
+// Release signing. Values come from environment variables (CI) or from an
+// untracked keystore.properties next to this file (local). When none are set
+// the release build is left unsigned rather than signed with the debug key.
+val keystoreProps = Properties().apply {
+    val f = file("keystore.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+fun signingValue(envName: String, propName: String): String? =
+    System.getenv(envName)?.takeIf { it.isNotBlank() }
+        ?: keystoreProps.getProperty(propName)?.takeIf { it.isNotBlank() }
+
+val releaseStoreFile = signingValue("VRUTTAANT_KEYSTORE_FILE", "storeFile")
+val releaseStorePassword = signingValue("VRUTTAANT_KEYSTORE_PASSWORD", "storePassword")
+val releaseKeyAlias = signingValue("VRUTTAANT_KEY_ALIAS", "keyAlias")
+val releaseKeyPassword = signingValue("VRUTTAANT_KEY_PASSWORD", "keyPassword")
+val hasReleaseSigning = listOf(releaseStoreFile, releaseStorePassword, releaseKeyAlias, releaseKeyPassword)
+    .all { it != null }
+
+// CI passes -PversionCode / -PversionName for releases.
+val appVersionCode = (project.findProperty("versionCode") as? String)?.toIntOrNull() ?: 1
+val appVersionName = (project.findProperty("versionName") as? String) ?: "0.7.0"
+
 android {
     namespace = "com.example.mobile_app"
     compileSdk = 36
     defaultConfig {
-        applicationId = "com.example.mobile_app"
+        applicationId = "in.vruttaant.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
         
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
         buildConfigField("String", "FLAVOR", "\"$appFlavor\"")
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(releaseStoreFile!!)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.getByName("debug")
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
     compileOptions {

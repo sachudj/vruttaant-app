@@ -1,15 +1,27 @@
+# Render Blueprint: API (web) + background worker.
+#
+# The web service serves the API only. Scheduled jobs (news sync, trend
+# scores, daily digest) run in the worker, so web instances can scale out
+# without repeating jobs. Run exactly one worker.
+#
+# Secrets (sync: false) are entered once on the web service in the Render
+# dashboard; the worker reads them from the web service via fromService.
+# Note: background workers need a paid Render plan.
+
 services:
   - type: web
-    name: vruttaant-backend-test
+    name: vruttaant-api
     runtime: node
     rootDir: backend
-    buildCommand: npm install
+    buildCommand: npm ci
     startCommand: npm start
-    healthCheckPath: /health
+    healthCheckPath: /ready
     autoDeploy: true
     envVars:
       - key: NODE_ENV
         value: production
+      - key: RUN_JOBS_IN_WEB
+        value: false
       - key: MONGODB_URI
         sync: false
       - key: REDIS_URL
@@ -19,11 +31,13 @@ services:
       - key: JWT_REFRESH_SECRET
         sync: false
       - key: APP_VERSION
-        value: render-test
+        value: production
       - key: SENTRY_DSN
         sync: false
       - key: SENTRY_ENVIRONMENT
         value: production
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
       - key: RATE_LIMIT_WINDOW_MS
         value: 900000
       - key: RATE_LIMIT_MAX
@@ -58,3 +72,54 @@ services:
         value: https://api.openai.com/v1/chat/completions
       - key: LLM_MODEL
         value: gpt-4o-mini
+      - key: FIREBASE_SERVICE_ACCOUNT_JSON
+        sync: false
+
+  - type: worker
+    name: vruttaant-worker
+    runtime: node
+    rootDir: backend
+    buildCommand: npm ci
+    startCommand: npm run worker
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JOB_LOCK_REQUIRED
+        value: true
+      - key: ENABLE_DAILY_DIGEST
+        value: false
+      - key: DAILY_DIGEST_TIMEZONE
+        value: Asia/Kolkata
+      - key: SENTRY_ENVIRONMENT
+        value: production
+      - key: APP_VERSION
+        value: production
+      - key: MONGODB_URI
+        fromService: { type: web, name: vruttaant-api, envVarKey: MONGODB_URI }
+      - key: REDIS_URL
+        fromService: { type: web, name: vruttaant-api, envVarKey: REDIS_URL }
+      - key: SENTRY_DSN
+        fromService: { type: web, name: vruttaant-api, envVarKey: SENTRY_DSN }
+      - key: LLM_API_KEY
+        fromService: { type: web, name: vruttaant-api, envVarKey: LLM_API_KEY }
+      - key: LLM_API_URL
+        fromService: { type: web, name: vruttaant-api, envVarKey: LLM_API_URL }
+      - key: LLM_MODEL
+        fromService: { type: web, name: vruttaant-api, envVarKey: LLM_MODEL }
+      - key: IMAGE_CDN_BASE_URL
+        fromService: { type: web, name: vruttaant-api, envVarKey: IMAGE_CDN_BASE_URL }
+      - key: IMAGE_CDN_URL_TEMPLATE
+        fromService: { type: web, name: vruttaant-api, envVarKey: IMAGE_CDN_URL_TEMPLATE }
+      - key: FIREBASE_SERVICE_ACCOUNT_JSON
+        fromService: { type: web, name: vruttaant-api, envVarKey: FIREBASE_SERVICE_ACCOUNT_JSON }
+      - key: EMAIL_HOST
+        sync: false
+      - key: EMAIL_PORT
+        sync: false
+      - key: EMAIL_USER
+        sync: false
+      - key: EMAIL_PASS
+        sync: false
+      - key: EMAIL_FROM
+        sync: false

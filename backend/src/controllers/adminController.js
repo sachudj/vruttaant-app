@@ -412,7 +412,7 @@ async function updateNewsSource(req, res, next) {
       throw new AppError(400, 'No updatable fields provided.');
     }
 
-    const updated = await NewsSource.findByIdAndUpdate(sourceId, { $set: patch }, { new: true }).lean();
+    const updated = await NewsSource.findByIdAndUpdate(sourceId, { $set: patch }, { returnDocument: 'after' }).lean();
     if (!updated) {
       throw new AppError(404, 'News source not found.');
     }

@@ -40,7 +40,7 @@ async function runMigrations() {
         description: migration.name,
         appliedAt: new Date()
       },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: 'after' }
     );
     console.log(`[migrations] Migration v${migration.version} applied successfully.`);
   }

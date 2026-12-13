@@ -68,9 +68,9 @@ Use this setup when:
 Create a new Render Web Service pointing at this repository with:
 
 1. Root directory: `backend`
-2. Build command: `npm install`
+2. Build command: `npm ci`
 3. Start command: `npm start`
-4. Health check path: `/health`
+4. Health check path: `/ready` (fails while the database is unreachable)
 5. Auto deploy: enabled for testing, optional later for production discipline
 
 If you want Render to pre-fill most of this configuration, use the repo blueprint:
@@ -79,7 +79,20 @@ If you want Render to pre-fill most of this configuration, use the repo blueprin
 render.yaml
 ```
 
-Then create the service from the Render Blueprint flow and fill only the secret values Render cannot sync from source control.
+Then create the services from the Render Blueprint flow and fill only the secret values Render cannot sync from source control.
+
+The blueprint defines two services:
+
+| Service | Type | Start command | Runs |
+|---|---|---|---|
+| `vruttaant-api` | Web | `npm start` | The HTTP API only (`RUN_JOBS_IN_WEB=false`) |
+| `vruttaant-worker` | Background worker | `npm run worker` | Scheduled jobs: news sync, trend scores, daily digest |
+
+Run exactly one worker. Each job run also takes a Redis lock (`JOB_LOCK_REQUIRED=true`), so a second worker or a web instance with `RUN_JOBS_IN_WEB=true` cannot repeat a job while Redis is up. The worker reads shared secrets from the web service, so enter them once on `vruttaant-api`. Background workers need a paid Render plan.
+
+On a single free web service with no worker, set `RUN_JOBS_IN_WEB=true` on the web service instead. Free services sleep when idle, so jobs only run while the service is awake.
+
+The daily digest is off until `ENABLE_DAILY_DIGEST=true` is set on the worker, together with Firebase and email credentials. It runs at 08:00 in `DAILY_DIGEST_TIMEZONE` (default `Asia/Kolkata`).
 
 Current test backend URL:
 
@@ -189,7 +202,30 @@ cd /path/to/vruttaant-app
 MOBILE_API_BASE_URL=https://vruttaant-app.onrender.com npm run mobile:publish-apk
 ```
 
-Then commit/push the refreshed APK artifact if you want the latest installable APK kept in the repository.
+The APK is written to `artifacts/mobile/android/` for local testing. Build outputs are not committed to git; installable builds are published by the Release workflow (see "Android Release Builds" below).
+
+### Android Release Builds
+
+Pushing a `v*` tag runs `.github/workflows/release.yml`, which builds a release APK and App Bundle (`.aab`, for Google Play) and attaches them, with the R8 mapping file, to the GitHub Release. The tag sets the version: `v1.2.3` becomes `versionName` 1.2.3 and `versionCode` 1002003.
+
+Release builds are minified (R8) and HTTPS-only. Plain HTTP is allowed in debug builds only, for a local backend.
+
+Signing uses these repository secrets; without them the build is produced unsigned:
+
+| Secret | Value |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | Upload keystore, base64-encoded (`base64 -w0 upload.jks`) |
+| `ANDROID_KEYSTORE_PASSWORD` | Keystore password |
+| `ANDROID_KEY_ALIAS` | Key alias |
+| `ANDROID_KEY_PASSWORD` | Key password |
+
+Create the upload key once and keep it somewhere safe outside the repository (enrol in Play App Signing so Google holds the app signing key):
+
+```bash
+keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 10000
+```
+
+For local signed builds, create an untracked `mobile_app/app/keystore.properties` with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`, or export `VRUTTAANT_KEYSTORE_FILE`, `VRUTTAANT_KEYSTORE_PASSWORD`, `VRUTTAANT_KEY_ALIAS` and `VRUTTAANT_KEY_PASSWORD`.
 
 ### Lowest-Friction First Deployment Plan
 

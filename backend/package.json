@@ -3,10 +3,15 @@
   "version": "1.0.0",
   "description": "Backend API for Vruttaant multilingual card-based news app",
   "main": "src/index.js",
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",
-    "ci:syntax": "node --check src/index.js && node --check src/docs/openapi.js && node --check src/config/database.js && node --check src/controllers/adminController.js && node --check src/controllers/authController.js && node --check src/controllers/bookmarkController.js && node --check src/controllers/notificationController.js && node --check src/controllers/newsController.js && node --check src/controllers/loadtestController.js && node --check src/models/Bookmark.js && node --check src/models/NotificationDevice.js && node --check src/models/RefreshToken.js && node --check src/models/NewsCard.js && node --check src/models/User.js && node --check src/models/LoadTestRun.js && node --check src/routes/adminRoutes.js && node --check src/routes/bookmarkRoutes.js && node --check src/routes/newsRoutes.js && node --check src/routes/authRoutes.js && node --check src/services/newsIngestionService.js && node --check src/routes/apiRouter.js && node --check src/middleware/authMiddleware.js && node --check src/middleware/roleGuard.js && node --check src/middleware/errorHandler.js && node --check src/middleware/requestValidation.js && node --check src/validation/authValidators.js && node --check src/validation/bookmarkValidators.js && node --check src/validation/notificationValidators.js",
+    "worker": "node src/worker.js",
+    "dev:worker": "node --watch src/worker.js",
+    "ci:syntax": "node --check src/index.js && node --check src/docs/openapi.js && node --check src/config/database.js && node --check src/controllers/adminController.js && node --check src/controllers/authController.js && node --check src/controllers/bookmarkController.js && node --check src/controllers/notificationController.js && node --check src/controllers/newsController.js && node --check src/controllers/loadtestController.js && node --check src/models/Bookmark.js && node --check src/models/NotificationDevice.js && node --check src/models/RefreshToken.js && node --check src/models/NewsCard.js && node --check src/models/User.js && node --check src/models/LoadTestRun.js && node --check src/routes/adminRoutes.js && node --check src/routes/bookmarkRoutes.js && node --check src/routes/newsRoutes.js && node --check src/routes/authRoutes.js && node --check src/services/newsIngestionService.js && node --check src/routes/apiRouter.js && node --check src/middleware/authMiddleware.js && node --check src/middleware/roleGuard.js && node --check src/middleware/errorHandler.js && node --check src/middleware/requestValidation.js && node --check src/validation/authValidators.js && node --check src/validation/bookmarkValidators.js && node --check src/validation/notificationValidators.js && node --check src/worker.js && node --check src/jobs/scheduler.js && node --check src/jobs/jobLock.js",
     "ci:health": "bash ../scripts/check-backend-health.sh",
     "lint": "eslint src/",
     "test": "jest",
@@ -44,9 +49,9 @@
     "helmet": "^8.3.0",
     "ioredis": "^5.11.1",
     "jsonwebtoken": "^9.0.3",
-    "mongoose": "^8.24.10",
+    "mongoose": "^9.13.4",
     "node-cron": "^4.6.0",
-    "nodemailer": "^9.1.1",
+    "nodemailer": "^10.6.6",
     "prom-client": "^15.1.3",
     "swagger-jsdoc": "^6.3.0",
     "swagger-ui-express": "^5.0.1"
