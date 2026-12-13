@@ -3,6 +3,7 @@ package com.example.vruttaant.ui.onboarding
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.vruttaant.data.PreferencesRepository
+import com.example.vruttaant.data.model.PRIVACY_POLICY_VERSION
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -44,6 +45,8 @@ class OnboardingViewModel(
             viewModelScope.launch {
                 preferencesRepository.saveOnboardingCategories(selected)
                 preferencesRepository.onboardingCompleted = true
+                // Starting means accepting the terms and privacy policy shown on this screen.
+                preferencesRepository.acceptedPolicyVersion = PRIVACY_POLICY_VERSION
                 if (selected.isNotEmpty()) {
                     preferencesRepository.primaryCategory = selected.first()
                 }

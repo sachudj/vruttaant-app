@@ -48,6 +48,10 @@ class SettingsViewModel(
     private val _hiddenSources = MutableStateFlow<Set<String>>(emptySet())
     val hiddenSources: StateFlow<Set<String>> = _hiddenSources.asStateFlow()
 
+    // Consent: link reading activity to the account (DPDP Act); on by default.
+    private val _personalization = MutableStateFlow(true)
+    val personalization: StateFlow<Boolean> = _personalization.asStateFlow()
+
     // Notification Preference states
     private val _notificationPrefs = MutableStateFlow(NotificationPrefs())
     val notificationPrefs: StateFlow<NotificationPrefs> = _notificationPrefs.asStateFlow()
@@ -79,6 +83,7 @@ class SettingsViewModel(
         _regionState.value = preferencesRepository.regionState
         _regionDistrict.value = preferencesRepository.regionDistrict
         _hiddenSources.value = preferencesRepository.hiddenSources
+        _personalization.value = preferencesRepository.personalization
     }
 
     fun loadRemoteSettings() {
@@ -123,6 +128,9 @@ class SettingsViewModel(
                         }
                     }
                 }
+
+                // 1b. Consent: record the policy accepted at onboarding and keep the switch in sync.
+                syncConsent()
 
                 // 2. Fetch Notifications
                 val notifResponse = apiService.fetchNotificationPreferences()
@@ -214,6 +222,77 @@ class SettingsViewModel(
             } catch (e: Exception) {
                 // Kept locally; synced on the next settings load.
             }
+        }
+    }
+
+    private suspend fun syncConsent() {
+        try {
+            val server = apiService.fetchConsent().consent ?: return
+            val acceptedLocally = preferencesRepository.acceptedPolicyVersion
+            val needsPolicy = server.needsAcceptance && acceptedLocally == server.currentPolicyVersion
+            val localChoice = preferencesRepository.personalization
+            if (needsPolicy || server.personalization != localChoice) {
+                // The device holds the reader's latest choice.
+                apiService.updateConsent(
+                    ConsentRequest(
+                        policyVersion = if (needsPolicy) server.currentPolicyVersion else null,
+                        personalization = localChoice
+                    )
+                )
+            }
+        } catch (e: Exception) {
+            // Retried on the next settings load.
+        }
+    }
+
+    fun setPersonalization(enabled: Boolean) {
+        _personalization.value = enabled
+        preferencesRepository.personalization = enabled
+        if (!isLoggedIn) return
+        viewModelScope.launch {
+            try {
+                apiService.updateConsent(ConsentRequest(personalization = enabled))
+            } catch (e: Exception) {
+                // Kept locally; synced on the next settings load.
+            }
+        }
+    }
+
+    /** Download everything the server holds about the reader, as JSON bytes; null on failure. */
+    fun exportMyData(onResult: (ByteArray?) -> Unit) {
+        viewModelScope.launch {
+            val bytes = try {
+                apiService.exportMyData().use { it.bytes() }
+            } catch (e: Exception) {
+                null
+            }
+            onResult(bytes)
+        }
+    }
+
+    /** Permanently delete the account on the server, then sign out locally. */
+    fun deleteAccount(password: String, onResult: (Boolean) -> Unit) {
+        _uiState.value = SettingsUiState.Loading
+        viewModelScope.launch {
+            val deleted = try {
+                apiService.deleteAccount(
+                    DeleteAccountRequest(password = password.takeIf { it.isNotBlank() })
+                ).success
+            } catch (e: Exception) {
+                false
+            }
+            if (deleted) {
+                authRepository.clear()
+                preferencesRepository.hiddenSources = emptySet()
+                _registeredDevices.value = emptyList()
+                _activityStats.value = ActivityStats()
+                _readingEvents.value = emptyList()
+                loadLocalSettings()
+                _uiState.value = SettingsUiState.Success
+            } else {
+                _uiState.value = SettingsUiState.Failure("delete_failed")
+            }
+            onResult(deleted)
         }
     }
 

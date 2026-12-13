@@ -97,9 +97,13 @@ Goal: the reason to choose Vruttaant.
 
 Goal: a public Play Store release.
 
-- [ ] Privacy policy, terms, in-app consent and account deletion (DPDP Act 2023)
-- [ ] Play Console data safety form; content-policy review for news apps
-- [ ] Crash reporting (Crashlytics / Sentry Android) and product analytics
+- [x] Privacy policy, terms, in-app consent and account deletion (DPDP Act 2023). Pages are
+      drafts for legal review (manual task 8); account deletion, data download and a
+      personalisation switch work in the app and API
+- [x] Play Console data safety answers prepared in [PLAY_DATA_SAFETY.md](./PLAY_DATA_SAFETY.md);
+      filling in the form is manual task 9
+- [ ] Crash reporting: waiting on decision D6. Product analytics: the existing reading events
+      cover it for now, with the personalisation switch respected
 - [ ] Managed MongoDB (Atlas) and Redis; backups verified; alerting live
 - [ ] Load test against production-like infra; SLOs agreed
 - [ ] Play testing tracks: internal → closed → open → production
@@ -114,5 +118,6 @@ Goal: a public Play Store release.
 
 - [DECISIONS.md](./DECISIONS.md): decisions and their answers. Content: feeds + links. Translation:
   existing AI model. Launch languages: English, Hindi, Kannada. Hosting: free for now.
+  Open: D5 (voice), D6 (crash reporting), D7 (legal entity and contacts).
 - [MANUAL_TASKS.md](./MANUAL_TASKS.md): work that needs your accounts or devices (Firebase,
   signing keys, Render, domain, Play Console).

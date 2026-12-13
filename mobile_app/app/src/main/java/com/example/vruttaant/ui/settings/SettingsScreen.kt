@@ -1,5 +1,8 @@
 package com.example.vruttaant.ui.settings
 
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -16,10 +19,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.vruttaant.BuildConfig
 import com.example.vruttaant.data.Regions
 import com.example.vruttaant.data.model.DeviceItem
 import com.example.vruttaant.data.model.NotificationPrefs
@@ -45,6 +52,25 @@ fun SettingsScreen(
     val regionState by viewModel.regionState.collectAsState()
     val regionDistrict by viewModel.regionDistrict.collectAsState()
     val hiddenSources by viewModel.hiddenSources.collectAsState()
+    val personalization by viewModel.personalization.collectAsState()
+
+    // Privacy actions
+    val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
+    var showDeleteDialog by remember { mutableStateOf(false) }
+    var deletePassword by remember { mutableStateOf("") }
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        viewModel.exportMyData { bytes ->
+            val saved = bytes != null && runCatching {
+                context.contentResolver.openOutputStream(uri)?.use { it.write(bytes) } != null
+            }.getOrDefault(false)
+            val key = if (saved) "data_downloaded" else "data_download_failed"
+            Toast.makeText(context, Localizations.getString(key, language), Toast.LENGTH_LONG).show()
+        }
+    }
 
     // Notification states
     val notificationPrefs by viewModel.notificationPrefs.collectAsState()
@@ -739,7 +765,114 @@ fun SettingsScreen(
                 }
             }
 
-            // 5. Reset Onboarding
+            // 5. Privacy: consent, policies, data download and account deletion
+            Card(
+                colors = CardDefaults.cardColors(containerColor = cardBg),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 8.dp)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        text = Localizations.getString("privacy", language),
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = primaryColor
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = Localizations.getString("personalise_activity", language),
+                                color = textColor,
+                                fontSize = 14.sp
+                            )
+                            Text(
+                                text = Localizations.getString("personalise_activity_hint", language),
+                                color = Color.Gray,
+                                fontSize = 11.sp
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Switch(
+                            checked = personalization,
+                            onCheckedChange = { viewModel.setPersonalization(it) }
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row {
+                        TextButton(onClick = { uriHandler.openUri(legalUrl("privacy")) }) {
+                            Text(Localizations.getString("privacy_policy", language), color = primaryColor)
+                        }
+                        TextButton(onClick = { uriHandler.openUri(legalUrl("terms")) }) {
+                            Text(Localizations.getString("terms_of_use", language), color = primaryColor)
+                        }
+                    }
+                    if (viewModel.isLoggedIn) {
+                        OutlinedButton(
+                            onClick = { exportLauncher.launch("vruttaant-my-data.json") },
+                            shape = RoundedCornerShape(8.dp),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = textColor),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(Localizations.getString("download_my_data", language))
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                        TextButton(
+                            onClick = {
+                                deletePassword = ""
+                                showDeleteDialog = true
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = Localizations.getString("delete_account", language),
+                                color = Color(0xFFFF5252),
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (showDeleteDialog) {
+                AlertDialog(
+                    onDismissRequest = { showDeleteDialog = false },
+                    title = { Text(Localizations.getString("delete_account", language)) },
+                    text = {
+                        Column {
+                            Text(Localizations.getString("delete_account_body", language))
+                            Spacer(modifier = Modifier.height(12.dp))
+                            OutlinedTextField(
+                                value = deletePassword,
+                                onValueChange = { deletePassword = it },
+                                label = { Text(Localizations.getString("delete_account_password", language)) },
+                                singleLine = true,
+                                visualTransformation = PasswordVisualTransformation()
+                            )
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            showDeleteDialog = false
+                            viewModel.deleteAccount(deletePassword) { deleted ->
+                                val key = if (deleted) "account_deleted" else "delete_account_failed"
+                                Toast.makeText(context, Localizations.getString(key, language), Toast.LENGTH_LONG).show()
+                                if (deleted) onBackClick()
+                            }
+                        }) {
+                            Text(Localizations.getString("delete_account", language), color = Color(0xFFFF5252))
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showDeleteDialog = false }) {
+                            Text(Localizations.getString("cancel", language))
+                        }
+                    }
+                )
+            }
+
+            // 6. Reset Onboarding
             Spacer(modifier = Modifier.height(16.dp))
             OutlinedButton(
                 onClick = {
@@ -781,3 +914,6 @@ fun MetricItem(
         }
     }
 }
+
+/** Public legal page on the API host, e.g. https://api.example.com/privacy. */
+internal fun legalUrl(page: String): String = BuildConfig.API_BASE_URL.trimEnd('/') + "/" + page

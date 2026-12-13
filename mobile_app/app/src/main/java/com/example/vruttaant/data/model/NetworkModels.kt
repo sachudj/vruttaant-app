@@ -279,3 +279,33 @@ data class RefreshResponse(
 data class RefreshData(
     val tokens: AuthTokens
 )
+
+/** Version of the privacy policy and terms this build shows; must match the server's PRIVACY_POLICY_VERSION. */
+const val PRIVACY_POLICY_VERSION = "2026-12-13"
+
+@Serializable
+data class ConsentRequest(
+    val policyVersion: String? = null,
+    val personalization: Boolean? = null
+)
+
+@Serializable
+data class ConsentView(
+    val currentPolicyVersion: String = "",
+    val policyVersion: String = "",
+    val acceptedAt: String? = null,
+    val needsAcceptance: Boolean = true,
+    val personalization: Boolean = true
+)
+
+@Serializable
+data class ConsentResponse(
+    val success: Boolean = true,
+    val consent: ConsentView? = null
+)
+
+@Serializable
+data class DeleteAccountRequest(
+    val confirm: String = "DELETE",
+    val password: String? = null
+)

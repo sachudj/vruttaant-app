@@ -18,10 +18,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.vruttaant.ui.settings.legalUrl
 import com.example.vruttaant.ui.theme.LocalAppLanguage
 import com.example.vruttaant.ui.theme.Localizations
 
@@ -173,6 +175,23 @@ fun OnboardingScreen(
                                 )
 
                                 Spacer(modifier = Modifier.height(16.dp))
+
+                                // Consent notice (DPDP Act): shown before the reader starts.
+                                val uriHandler = LocalUriHandler.current
+                                Text(
+                                    text = Localizations.getString("onboarding_consent", language),
+                                    color = Color.LightGray,
+                                    fontSize = 12.sp
+                                )
+                                Row {
+                                    TextButton(onClick = { uriHandler.openUri(legalUrl("terms")) }) {
+                                        Text(Localizations.getString("terms_of_use", language), color = accentColor, fontSize = 12.sp)
+                                    }
+                                    TextButton(onClick = { uriHandler.openUri(legalUrl("privacy")) }) {
+                                        Text(Localizations.getString("privacy_policy", language), color = accentColor, fontSize = 12.sp)
+                                    }
+                                }
+                                Spacer(modifier = Modifier.height(8.dp))
 
                                 Button(
                                     onClick = { viewModel.finishOnboarding(onComplete) },
