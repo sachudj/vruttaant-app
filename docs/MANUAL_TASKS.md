@@ -35,6 +35,18 @@ Release builds now use R8 code shrinking, which can break things at runtime that
 - [ ] Download the APK from a CI run (PR → Checks → Mobile Checks → Artifacts) or a GitHub Release
 - [ ] Install it and check: feed loads and swipes, login, bookmarks, share, language switch, push notification
 
+### 3c. Close the CodeQL alert for the crawler (one click)
+
+CodeQL reports "server-side request forgery" where the crawler fetches a source URL
+(`backend/src/services/publicFetch.js`). Fetching admin-entered source URLs is the crawler's
+job. The code now only reaches public internet addresses (checked at connection time and on
+every redirect), the ingest endpoint is admin-only, and `robots.txt` is respected. CodeQL cannot
+see those checks, so the alert stays open until someone dismisses it.
+
+- [ ] GitHub → Security → Code scanning → the "Server-side request forgery" alert in `publicFetch.js`
+  → Dismiss → "Won't fix", with the note: *Admin-only source URLs; public addresses enforced in the
+  connection lookup and on each redirect (publicFetch.js).*
+
 ## Needed for the hosted backend
 
 ### 4. Set up Render from the blueprint

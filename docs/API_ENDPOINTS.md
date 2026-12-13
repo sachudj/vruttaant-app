@@ -54,7 +54,7 @@ Setup after import:
 | Method | Path | Auth | Description |
 | --- | --- | --- | --- |
 | GET | `/api/v1/news/ingest/health` | Public | Route health |
-| POST | `/api/v1/news/ingest` | Public | Scrape and optionally persist articles |
+| POST | `/api/v1/news/ingest` | Admin | Fetch a source URL (public addresses only, `robots.txt` respected) and optionally save its stories |
 | GET | `/api/v1/news/cards` | Optional auth | Feed cards with pagination/filter/sort |
 | GET | `/api/v1/news/recommended` | Optional auth | Recommendation feed |
 | POST | `/api/v1/news/translate` | Public | Translate a story payload |
