@@ -40,6 +40,14 @@ const userSchema = new mongoose.Schema(
       type: Date,
       default: null
     },
+    // Privacy notice the reader accepted, and whether their reading activity
+    // may be used to personalise the feed (DPDP Act 2023: purpose-specific consent).
+    consent: {
+      policyVersion: { type: String, default: '' },
+      acceptedAt: { type: Date, default: null },
+      personalization: { type: Boolean, default: true },
+      updatedAt: { type: Date, default: null }
+    },
     preferences: {
       language: {
         type: String,

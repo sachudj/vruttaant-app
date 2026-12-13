@@ -118,6 +118,10 @@ Common `/auth/social` failure responses:
 | --- | --- | --- | --- |
 | GET | `/api/v1/user/profile` | User | Get profile + preferences |
 | PATCH | `/api/v1/user/profile` | User | Update preferences: `language`, `categories`, `region { state, district }`, `followedSources`, `mutedSources`, `mutedCategories` |
+| GET | `/api/v1/user/consent` | User | Current consent: `policyVersion`, `acceptedAt`, `personalization`, and the server's `currentPolicyVersion` |
+| PUT | `/api/v1/user/consent` | User | Accept the current policy and/or set `personalization` (boolean). `policyVersion` must equal the current version |
+| GET | `/api/v1/user/export` | User | Download all data held about the reader as JSON (no password hash, provider IDs or push tokens) |
+| DELETE | `/api/v1/user/account` | User | Delete the account. Body `{ "confirm": "DELETE", "password": "..." }`; password required for email accounts. Reading events are kept only after removing the user link |
 | GET | `/api/v1/user/notifications/preferences` | User | Get notification preferences |
 | PATCH | `/api/v1/user/notifications/preferences` | User | Update notification preferences |
 | POST | `/api/v1/user/notifications/devices` | User | Register push device |
@@ -238,3 +242,12 @@ The editorial web panel is served at `/admin` (not under `/api`) and uses these 
 2. CORS allowlist is environment-configured.
 3. Error payloads include standardized envelope fields in production mode.
 4. For complete release and load-test operational flows, see [DEPLOYMENT.md](./DEPLOYMENT.md) and [LOAD_TESTING.md](./LOAD_TESTING.md).
+
+## Public pages
+
+| Path | Purpose |
+|---|---|
+| `/privacy` | Privacy policy (draft, needs legal review) |
+| `/terms` | Terms of use (draft) |
+| `/account-deletion` | How to delete an account; the URL for the Play Console's data deletion field |
+| `/admin` | Editorial admin panel (admin sign-in) |

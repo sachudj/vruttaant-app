@@ -82,10 +82,12 @@ describe('analytics integration', () => {
       role: 'user'
     };
 
-    User.findById.mockImplementation(async (id) => {
-      if (String(id) === String(adminUser._id)) return adminUser;
-      if (String(id) === String(regularUser._id)) return regularUser;
-      return null;
+    // Behaves like a Mongoose query: awaitable, with .lean().
+    User.findById.mockImplementation((id) => {
+      let found = null;
+      if (String(id) === String(adminUser._id)) found = adminUser;
+      if (String(id) === String(regularUser._id)) found = regularUser;
+      return Object.assign(Promise.resolve(found), { lean: () => Promise.resolve(found) });
     });
     User.deleteMany.mockResolvedValue({ deletedCount: 0 });
 
@@ -161,6 +163,24 @@ describe('analytics integration', () => {
       const event = await UserActivityEvent.findById(response.body.eventId);
       expect(event.userId.toString()).toBe(regularUser._id.toString());
       expect(event.eventType).toBe('bookmark');
+    });
+
+    it('records the event anonymously when the reader turned personalisation off', async () => {
+      regularUser.consent = { personalization: false };
+      try {
+        const response = await request(app)
+          .post('/api/v1/analytics/events')
+          .set('Authorization', `Bearer ${regularToken}`)
+          .send({ eventType: 'view', newsCardId: newsCard._id, duration: 12000 });
+
+        expect(response.status).toBe(201);
+        const event = await UserActivityEvent.findById(response.body.eventId);
+        expect(event.userId).toBeUndefined();
+        expect(event.sessionId).toBeUndefined();
+        expect(event.duration).toBe(12000);
+      } finally {
+        delete regularUser.consent;
+      }
     });
 
     it('records translate event with language pair', async () => {
