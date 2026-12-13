@@ -1,0 +1,69 @@
+# Manual Tasks
+
+Work that needs your accounts, devices or money, so it can't be done from code.
+Tick items off as you go. Decisions waiting on you are in [DECISIONS.md](./DECISIONS.md).
+
+_Last updated: 13 December 2026_
+
+## Needed before the first release build
+
+### 1. Register the new app ID in Firebase
+The app ID is now `in.vruttaant.app`. `mobile_app/app/google-services.json` names it so the build
+passes, but it still carries the old Firebase registration (`com.example.mobile_app`), so push
+notifications may not work.
+
+- [ ] Firebase console → Project settings → Add app → Android → package `in.vruttaant.app`
+- [ ] Download the new `google-services.json` and replace `mobile_app/app/google-services.json`
+- [ ] Commit it (it holds no secrets; restrict the API key to the Android app in Google Cloud console)
+
+### 2. Create the release signing key and add GitHub secrets
+Without these, the Release workflow produces unsigned builds that can't go to the Play Store.
+
+- [ ] Create the upload key and keep it outside the repository, with a backup:
+  ```bash
+  keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 10000
+  ```
+- [ ] GitHub → repository Settings → Secrets and variables → Actions → add:
+  - `ANDROID_KEYSTORE_BASE64`: output of `base64 -w0 upload.jks`
+  - `ANDROID_KEYSTORE_PASSWORD`
+  - `ANDROID_KEY_ALIAS` (`upload` if you used the command above)
+  - `ANDROID_KEY_PASSWORD`
+
+### 3. Test a release build on a real phone
+Release builds now use R8 code shrinking, which can break things at runtime that the build can't catch.
+
+- [ ] Download the APK from a CI run (PR → Checks → Mobile Checks → Artifacts) or a GitHub Release
+- [ ] Install it and check: feed loads and swipes, login, bookmarks, share, language switch, push notification
+
+## Needed for the hosted backend
+
+### 4. Set up Render from the blueprint
+`render.yaml` defines one free web service, `vruttaant-api`, which also runs the scheduled jobs.
+Syncing it creates a **new** service; the existing `vruttaant-app.onrender.com` is not changed.
+
+- [ ] Render → Blueprints → sync `render.yaml`
+- [ ] On `vruttaant-api`, enter the secrets: `MONGODB_URI`, `REDIS_URL`, `JWT_ACCESS_SECRET`,
+      `JWT_REFRESH_SECRET`, `LLM_API_KEY`, `SENTRY_DSN`, `CORS_ALLOWED_ORIGINS`,
+      `FIREBASE_SERVICE_ACCOUNT_JSON`, and `GOOGLE_OAUTH_CLIENT_ID` / `APPLE_SERVICE_ID` if social login is used
+- [ ] Free plan for now (decision D4): the blueprint creates only `vruttaant-api`, which also runs
+      the scheduled jobs. The paid worker is ready in `render.yaml` (commented) for later
+- [ ] Check `https://<new-service>.onrender.com/ready` returns 200
+- [ ] Once the new service works, delete the old `vruttaant-app` service
+
+### 5. Domain for the API
+The production app build points at `https://api.vruttaant.app` (`mobile_app/env/production.json`).
+
+- [ ] Confirm you own `vruttaant.app` (or tell me the domain to use instead)
+- [ ] Add `api.vruttaant.app` as a custom domain on `vruttaant-api` in Render and create the DNS record it asks for
+
+### 6. Daily digest (optional, when you want it on)
+- [ ] Get SMTP credentials (e.g. from your email provider) and set `EMAIL_HOST`, `EMAIL_PORT`,
+      `EMAIL_USER`, `EMAIL_PASS`, `EMAIL_FROM` on `vruttaant-api` (or on the worker, once there is one)
+- [ ] Set `ENABLE_DAILY_DIGEST=true` on the same service
+
+## Later (Phase 3, before public launch)
+
+- [ ] Google Play Console developer account (one-time fee) and enrol in Play App Signing
+- [ ] Privacy policy and terms pages hosted at a public URL
+- [ ] Play Console data safety form and content rating questionnaire
+- [ ] Managed MongoDB (Atlas) on a paid tier with backups, and managed Redis

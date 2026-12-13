@@ -81,18 +81,13 @@ render.yaml
 
 Then create the services from the Render Blueprint flow and fill only the secret values Render cannot sync from source control.
 
-The blueprint defines two services:
+The blueprint currently defines one free web service, `vruttaant-api`, which serves the API and also runs the scheduled jobs (`RUN_JOBS_IN_WEB=true`), per decision D4 in [DECISIONS.md](./DECISIONS.md). A paid background worker, `vruttaant-worker` (`npm run worker`), is ready in `render.yaml` but commented out. To switch: give the web service a paid plan, set `RUN_JOBS_IN_WEB=false` on it, and uncomment the worker.
 
-| Service | Type | Start command | Runs |
-|---|---|---|---|
-| `vruttaant-api` | Web | `npm start` | The HTTP API only (`RUN_JOBS_IN_WEB=false`) |
-| `vruttaant-worker` | Background worker | `npm run worker` | Scheduled jobs: news sync, trend scores, daily digest |
+With a worker, run exactly one. Each job run also takes a Redis lock (`JOB_LOCK_REQUIRED=true`), so a second worker or a web instance with `RUN_JOBS_IN_WEB=true` cannot repeat a job while Redis is up. The worker reads shared secrets from the web service, so enter them once on `vruttaant-api`. Background workers need a paid Render plan.
 
-Run exactly one worker. Each job run also takes a Redis lock (`JOB_LOCK_REQUIRED=true`), so a second worker or a web instance with `RUN_JOBS_IN_WEB=true` cannot repeat a job while Redis is up. The worker reads shared secrets from the web service, so enter them once on `vruttaant-api`. Background workers need a paid Render plan.
+Free services sleep when idle, so while jobs run in the web service they only run while it is awake.
 
-On a single free web service with no worker, set `RUN_JOBS_IN_WEB=true` on the web service instead. Free services sleep when idle, so jobs only run while the service is awake.
-
-The daily digest is off until `ENABLE_DAILY_DIGEST=true` is set on the worker, together with Firebase and email credentials. It runs at 08:00 in `DAILY_DIGEST_TIMEZONE` (default `Asia/Kolkata`).
+The daily digest is off until `ENABLE_DAILY_DIGEST=true` is set on the service that runs jobs, together with Firebase and email credentials. It runs at 08:00 in `DAILY_DIGEST_TIMEZONE` (default `Asia/Kolkata`).
 
 Current test backend URL:
 
