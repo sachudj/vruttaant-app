@@ -163,3 +163,17 @@ Every ingest path (scheduled sync and `POST /api/v1/news/ingest`) saves cards th
 Feeds, recommendations and the daily digest only show main cards that are not `rejected` (`readerVisibleFilter`). With `REVIEW_HOLDS_FLAGGED=true`, `pending` cards are also held back until an editor approves them.
 
 Editors work in the web panel at `/admin` (static files in `backend/public/admin`), which calls `GET /api/v1/admin/review` and `POST /api/v1/admin/review/:cardId`. Rejecting a story's main card promotes the oldest remaining card of that story.
+
+## Regions and personal ranking
+
+When a card is saved, `regionTaggingService` records the Indian states (`regions`, ISO 3166-2:IN codes) and Karnataka districts (`districts`) its title and summaries mention. The place-name list in `src/constants/regions.js` has English, Hindi and Kannada names. Kannada names also match with case endings attached ("ಬೆಂಗಳೂರಿನಲ್ಲಿ"); Hindi and English names match whole words only. Personal names that are also place names ("Hassan") only count with the word "district".
+
+Readers keep a home `region { state, district }`, `followedSources`, `mutedSources` and `mutedCategories` in their profile. `GET /api/v1/news/cards` hides muted sources and topics, filters with `region`, and with `sort=foryou` ranks through `recommendationEngine`. That ranking combines:
+
+- trend score and freshness;
+- preferred topics and bookmarks;
+- reading affinity: per topic and source, from the last 30 days of view events. 8 seconds or more counts as a read and under 2 seconds as a skip, smoothed so a few events change little;
+- the reader's home district (×1.6) or state (×1.3);
+- followed sources (×1.4).
+
+Admin notifications can target languages, states and topics. They always skip readers who switched notifications off or are in their quiet hours, in their own time zone.

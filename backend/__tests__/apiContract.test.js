@@ -186,7 +186,7 @@ describe('API contract', () => {
       'cards'
     ]);
 
-    expectExactKeys(response.body.filters, ['language', 'category', 'q', 'sort']);
+    expectExactKeys(response.body.filters, ['language', 'category', 'q', 'sort', 'region']);
     expect(typeof response.body.page).toBe('number');
     expect(typeof response.body.limit).toBe('number');
     expect(typeof response.body.total).toBe('number');

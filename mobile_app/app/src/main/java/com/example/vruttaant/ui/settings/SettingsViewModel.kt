@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.vruttaant.data.AuthRepository
 import com.example.vruttaant.data.PreferencesRepository
+import com.example.vruttaant.data.Regions
 import com.example.vruttaant.data.api.NewsApiService
 import com.example.vruttaant.data.model.*
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,6 +38,16 @@ class SettingsViewModel(
     private val _selectedCategories = MutableStateFlow<Set<String>>(emptySet())
     val selectedCategories: StateFlow<Set<String>> = _selectedCategories.asStateFlow()
 
+    // Home region (state code, district id); empty when not set
+    private val _regionState = MutableStateFlow("")
+    val regionState: StateFlow<String> = _regionState.asStateFlow()
+
+    private val _regionDistrict = MutableStateFlow("")
+    val regionDistrict: StateFlow<String> = _regionDistrict.asStateFlow()
+
+    private val _hiddenSources = MutableStateFlow<Set<String>>(emptySet())
+    val hiddenSources: StateFlow<Set<String>> = _hiddenSources.asStateFlow()
+
     // Notification Preference states
     private val _notificationPrefs = MutableStateFlow(NotificationPrefs())
     val notificationPrefs: StateFlow<NotificationPrefs> = _notificationPrefs.asStateFlow()
@@ -65,6 +76,9 @@ class SettingsViewModel(
         _themeMode.value = preferencesRepository.themeMode
         _languageCode.value = preferencesRepository.languageCode
         _selectedCategories.value = preferencesRepository.onboardingCategories
+        _regionState.value = preferencesRepository.regionState
+        _regionDistrict.value = preferencesRepository.regionDistrict
+        _hiddenSources.value = preferencesRepository.hiddenSources
     }
 
     fun loadRemoteSettings() {
@@ -85,6 +99,28 @@ class SettingsViewModel(
                         val set = it.toSet()
                         _selectedCategories.value = set
                         preferencesRepository.onboardingCategories = set
+                    }
+                    prefs?.region?.let { region ->
+                        if (region.state.isNotEmpty()) {
+                            _regionState.value = region.state
+                            _regionDistrict.value = region.district
+                            preferencesRepository.regionState = region.state
+                            preferencesRepository.regionDistrict = region.district
+                        }
+                    }
+                    // Keep sources hidden on this device before signing in, too.
+                    val serverHidden = prefs?.mutedSources.orEmpty().toSet()
+                    val merged = serverHidden + preferencesRepository.hiddenSources
+                    _hiddenSources.value = merged
+                    preferencesRepository.hiddenSources = merged
+                    if (merged != serverHidden) {
+                        try {
+                            apiService.updateProfile(
+                                UpdateProfileRequest(ProfilePreferences(mutedSources = merged.sorted()))
+                            )
+                        } catch (e: Exception) {
+                            // Retried on the next settings load.
+                        }
                     }
                 }
 
@@ -123,6 +159,8 @@ class SettingsViewModel(
         theme: String,
         language: String,
         categories: Set<String>,
+        regionState: String,
+        regionDistrict: String,
         onSaved: () -> Unit
     ) {
         _uiState.value = SettingsUiState.Loading
@@ -135,6 +173,11 @@ class SettingsViewModel(
                 _themeMode.value = theme
                 _languageCode.value = language
                 _selectedCategories.value = categories
+                val district = if (Regions.districtsOf(regionState).any { it.id == regionDistrict }) regionDistrict else ""
+                preferencesRepository.regionState = regionState
+                preferencesRepository.regionDistrict = district
+                _regionState.value = regionState
+                _regionDistrict.value = district
 
                 // Sync to Server if logged in
                 if (isLoggedIn) {
@@ -142,7 +185,8 @@ class SettingsViewModel(
                         UpdateProfileRequest(
                             ProfilePreferences(
                                 language = language,
-                                categories = categories.toList()
+                                categories = categories.toList(),
+                                region = RegionPreference(state = regionState, district = district)
                             )
                         )
                     )
@@ -152,6 +196,23 @@ class SettingsViewModel(
                 onSaved()
             } catch (e: Exception) {
                 _uiState.value = SettingsUiState.Failure(e.localizedMessage ?: "Failed to save settings.")
+            }
+        }
+    }
+
+    /** Show a hidden source's stories again. */
+    fun showSourceAgain(source: String) {
+        val updated = _hiddenSources.value - source
+        _hiddenSources.value = updated
+        preferencesRepository.hiddenSources = updated
+        if (!isLoggedIn) return
+        viewModelScope.launch {
+            try {
+                apiService.updateProfile(
+                    UpdateProfileRequest(ProfilePreferences(mutedSources = updated.sorted()))
+                )
+            } catch (e: Exception) {
+                // Kept locally; synced on the next settings load.
             }
         }
     }

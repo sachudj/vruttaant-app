@@ -29,7 +29,9 @@ interface NewsApiService {
         @Query("q") query: String?,
         @Query("sort") sort: String,
         @Query("page") page: Int,
-        @Query("limit") limit: Int
+        @Query("limit") limit: Int,
+        @Query("excludeSources") excludeSources: String? = null,
+        @Query("region") region: String? = null
     ): NewsCardsResponse
 
     @POST("api/v1/news/translate")

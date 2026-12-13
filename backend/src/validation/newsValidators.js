@@ -1,3 +1,4 @@
+const { STATE_CODES } = require('../constants/regions');
 const SUPPORTED_LANGUAGE_ALIASES = {
   en: 'en',
   english: 'en',
@@ -136,9 +137,22 @@ function validateCardsQuery(payload) {
   const q = String(query.q || '').trim().slice(0, 120);
 
   const normalizedSort = String(query.sort || 'latest').trim().toLowerCase();
-  const allowedSorts = new Set(['latest', 'relevance', 'trending']);
+  const allowedSorts = new Set(['latest', 'relevance', 'trending', 'foryou']);
   if (!allowedSorts.has(normalizedSort)) {
-    errors.push('sort must be one of: latest, relevance, trending.');
+    errors.push('sort must be one of: latest, relevance, trending, foryou.');
+  }
+
+  const region = String(query.region || '').trim().toUpperCase();
+  if (region && !STATE_CODES.has(region)) {
+    errors.push('region must be an Indian state or union territory code, e.g. KA.');
+  }
+
+  const excludeSources = String(query.excludeSources || '')
+    .split(',')
+    .map((name) => name.trim())
+    .filter(Boolean);
+  if (excludeSources.length > 50 || excludeSources.some((name) => name.length > 80)) {
+    errors.push('excludeSources must be up to 50 comma-separated source names.');
   }
 
   if (errors.length) {
@@ -156,7 +170,9 @@ function validateCardsQuery(payload) {
       limit,
       category: category || undefined,
       q: q || undefined,
-      sort: normalizedSort
+      sort: normalizedSort,
+      region: region || undefined,
+      excludeSources: excludeSources.length ? excludeSources : undefined
     }
   };
 }

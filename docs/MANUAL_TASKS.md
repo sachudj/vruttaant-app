@@ -35,6 +35,20 @@ Release builds now use R8 code shrinking, which can break things at runtime that
 - [ ] Download the APK from a CI run (PR → Checks → Mobile Checks → Artifacts) or a GitHub Release
 - [ ] Install it and check: feed loads and swipes, login, bookmarks, share, language switch, push notification
 
+### 3a. Check the Hindi and Kannada app text (Phase 2)
+
+The app's own text (buttons, settings, messages) is now in English, Hindi and Kannada, in
+`mobile_app/app/src/main/java/com/example/vruttaant/ui/theme/Localizations.kt`.
+The Kannada text is new and was not written by a native speaker.
+
+- [ ] Ask a native Kannada reader, and a Hindi reader, to go through the app in their language and note wording that sounds wrong or too formal
+- [ ] Send me the corrections, or edit the `kn` / `hi` maps directly (a unit test checks every key is present)
+
+### 3b. Try Listen on a phone
+
+- [ ] On a phone, open a Kannada story and tap the headphones button. If it says read-aloud is not available, install the voice: Settings → System → Languages → Text-to-speech → Google → Install voice data → Kannada
+- [ ] Note whether the voice is good enough in Kannada and Hindi (this answers decision D5)
+
 ### 3c. Close the CodeQL alert for the crawler (one click)
 
 CodeQL reports "server-side request forgery" where the crawler fetches a source URL

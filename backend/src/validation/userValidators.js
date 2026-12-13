@@ -1,3 +1,57 @@
+const { STATE_CODES, DISTRICTS } = require('../constants/regions');
+const { matchTaxonomy } = require('../constants/categories');
+
+const MAX_SOURCE_LIST = 50;
+const MAX_SOURCE_NAME = 80;
+
+function badRequest(res, message, details) {
+  return res.status(400).json({
+    success: false,
+    error: { statusCode: 400, message, details }
+  });
+}
+
+function isStringList(value, maxItems, maxLength) {
+  return (
+    Array.isArray(value) &&
+    value.length <= maxItems &&
+    value.every((item) => typeof item === 'string' && item.trim().length > 0 && item.length <= maxLength)
+  );
+}
+
+/** Checks region, followed/muted sources and muted categories. Returns an error message or null. */
+function validateReaderPreferences(preferences) {
+  if (preferences.region !== undefined && preferences.region !== null) {
+    const region = preferences.region;
+    if (typeof region !== 'object' || Array.isArray(region)) {
+      return 'region must be an object with state and district';
+    }
+    const state = String(region.state || '').trim().toUpperCase();
+    const district = String(region.district || '').trim().toLowerCase();
+    if (state && !STATE_CODES.has(state)) {
+      return 'region.state must be an Indian state or union territory code';
+    }
+    if (district) {
+      const match = DISTRICTS.find((d) => d.id === district);
+      if (!match || match.state !== state) {
+        return 'region.district must be a district of region.state';
+      }
+    }
+  }
+  for (const field of ['followedSources', 'mutedSources']) {
+    if (preferences[field] !== undefined && !isStringList(preferences[field], MAX_SOURCE_LIST, MAX_SOURCE_NAME)) {
+      return `${field} must be a list of up to ${MAX_SOURCE_LIST} source names`;
+    }
+  }
+  if (
+    preferences.mutedCategories !== undefined &&
+    (!isStringList(preferences.mutedCategories, 20, 40) || preferences.mutedCategories.some((c) => !matchTaxonomy(c)))
+  ) {
+    return 'mutedCategories must be a list of known categories';
+  }
+  return null;
+}
+
 function validateProfileUpdate(req, res, next) {
   const { preferences } = req.body;
 
@@ -62,6 +116,13 @@ function validateProfileUpdate(req, res, next) {
           });
         }
       }
+    }
+  }
+
+  if (preferences !== undefined) {
+    const readerError = validateReaderPreferences(preferences);
+    if (readerError) {
+      return badRequest(res, readerError, 'Invalid reader preference');
     }
   }
 

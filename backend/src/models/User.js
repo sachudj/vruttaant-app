@@ -51,6 +51,24 @@ const userSchema = new mongoose.Schema(
         type: [String],
         default: []
       },
+      // Home region for local news: ISO 3166-2:IN state code and district id.
+      region: {
+        state: { type: String, default: '', trim: true, uppercase: true },
+        district: { type: String, default: '', trim: true, lowercase: true }
+      },
+      // Source names as shown on cards (e.g. "The Hindu").
+      followedSources: {
+        type: [String],
+        default: []
+      },
+      mutedSources: {
+        type: [String],
+        default: []
+      },
+      mutedCategories: {
+        type: [String],
+        default: []
+      },
       notifications: {
         enabled: {
           type: Boolean,

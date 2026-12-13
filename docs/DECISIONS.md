@@ -14,6 +14,7 @@ _Last updated: 13 December 2026_
 | D2 | Translation provider | **Decided**: existing AI model | — |
 | D3 | Launch languages | **Decided**: English, Hindi, Kannada | — |
 | D4 | Hosting budget and Render plan | **Decided**: free for now | — |
+| D5 | Voice for audio summaries | **Open**: interim on-device voice | Nothing; changes the Listen button's voice only |
 
 ---
 
@@ -95,3 +96,22 @@ sleep when idle, so on the free plan jobs only run while someone is using the AP
 **Interim default:** Code supports both; nothing is deployed or paid for by Claude.
 
 **Your answer:** **Decided 13 Dec 2026: A, free for now.** One free Render web service with `RUN_JOBS_IN_WEB=true`; no paid worker yet. Move to B when real testers use the app.
+
+---
+
+## D5. Voice for audio summaries
+
+**Question:** Which voice should read stories aloud?
+
+The Listen button (Phase 2) uses the phone's own text-to-speech voice for the story's language. It costs nothing and sends nothing to a server. Most Android phones with Google's speech services have English (India), Hindi and Kannada voices, but quality varies, and a phone may first need to download the voice data.
+
+| Option | Setup | Trade-off |
+|---|---|---|
+| **A. Phone voice (current)** | Nothing more | Free and private; voice quality depends on the phone |
+| **B. Cloud voice, generated once per story** | A text-to-speech service (e.g. Google Cloud Text-to-Speech or Bhashini) creates an audio file per story; the app plays it | Better, consistent voices; pay per character, plus storage for the audio files |
+
+**Recommendation:** A for launch. Revisit B if testers say the phone voice is poor in Kannada or Hindi.
+
+**Interim default:** A. The app only needs a different player for B; the rest stays.
+
+**Your answer:** _(open)_

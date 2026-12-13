@@ -83,7 +83,7 @@ describe('news cards integration', () => {
       .query({ sort: 'oldest' });
 
     expect(response.statusCode).toBe(400);
-    expect(response.body.error.details).toContain('sort must be one of: latest, relevance, trending.');
+    expect(response.body.error.details).toContain('sort must be one of: latest, relevance, trending, foryou.');
   });
 
   it('returns 503 when database is unavailable', async () => {
@@ -211,7 +211,8 @@ describe('news cards integration', () => {
       language: 'en',
       category: null,
       q: 'health tech',
-      sort: 'relevance'
+      sort: 'relevance',
+      region: null
     });
 
     expect(NewsCard.find).toHaveBeenCalledWith(

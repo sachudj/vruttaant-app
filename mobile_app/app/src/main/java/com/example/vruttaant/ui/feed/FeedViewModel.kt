@@ -9,12 +9,16 @@ import com.example.vruttaant.data.api.NewsApiService
 import com.example.vruttaant.data.model.AnalyticsEventRequest
 import com.example.vruttaant.data.model.BookmarkRequest
 import com.example.vruttaant.data.model.NewsItem
+import com.example.vruttaant.data.model.ProfilePreferences
+import com.example.vruttaant.data.model.UpdateProfileRequest
 import com.example.vruttaant.data.model.TranslateRequest
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.util.UUID
+
+private const val MAX_HIDDEN_SOURCES = 50
 
 class FeedViewModel(
     private val apiService: NewsApiService,
@@ -58,6 +62,9 @@ class FeedViewModel(
     private val _language = MutableStateFlow("en")
     val language: StateFlow<String> = _language.asStateFlow()
 
+    private val _hiddenSources = MutableStateFlow(preferencesRepository.hiddenSources)
+    val hiddenSources: StateFlow<Set<String>> = _hiddenSources.asStateFlow()
+
     private var currentPage = 1
     private var bufferThreshold = defaultBufferThreshold
     private var consecutiveFailures = 0
@@ -94,7 +101,34 @@ class FeedViewModel(
         }
     }
 
+    private fun hiddenSourcesParam(): String? =
+        _hiddenSources.value.sorted().joinToString(",").takeIf { it.isNotEmpty() }
+
+    /** Stop showing a source's stories, here and (when signed in) on every device. */
+    fun hideSource(source: String) {
+        val name = source.trim()
+        if (name.isEmpty() || name == "Unknown Source" || name in _hiddenSources.value) return
+        if (_hiddenSources.value.size >= MAX_HIDDEN_SOURCES) return
+        val updated = _hiddenSources.value + name
+        _hiddenSources.value = updated
+        preferencesRepository.hiddenSources = updated
+        _feed.value = _feed.value.filterNot { it.source == name }
+        if (authRepository.isLoggedIn) {
+            viewModelScope.launch {
+                try {
+                    apiService.updateProfile(
+                        UpdateProfileRequest(ProfilePreferences(mutedSources = updated.sorted()))
+                    )
+                } catch (e: Exception) {
+                    // Kept locally; synced again from Settings.
+                }
+            }
+        }
+    }
+
     fun loadInitialFeed() {
+        // Settings may have changed the hidden sources.
+        _hiddenSources.value = preferencesRepository.hiddenSources
         _isInitialLoading.value = true
         _errorMessage.value = null
         currentPage = 1
@@ -111,7 +145,7 @@ class FeedViewModel(
         // 1. Try Cache First (45 minutes TTL)
         val cached = cacheRepository.loadFeed(cacheKey, maxAgeMinutes = 45)
         if (cached != null) {
-            _feed.value = cached
+            _feed.value = cached.filterNot { it.source in _hiddenSources.value }
             _showingCachedFeed.value = true
             _isInitialLoading.value = false
             syncBookmarks()
@@ -127,7 +161,8 @@ class FeedViewModel(
                     query = _searchQuery.value.takeIf { it.isNotEmpty() },
                     sort = _sort.value,
                     page = 1,
-                    limit = 20
+                    limit = 20,
+                    excludeSources = hiddenSourcesParam()
                 ).cards.map { it.toNewsItem() }
 
                 // Category fallback logic
@@ -138,7 +173,8 @@ class FeedViewModel(
                         query = _searchQuery.value.takeIf { it.isNotEmpty() },
                         sort = _sort.value,
                         page = 1,
-                        limit = 20
+                        limit = 20,
+                        excludeSources = hiddenSourcesParam()
                     ).cards.map { it.toNewsItem() }
                     _selectedCategory.value = null
                 }
@@ -184,7 +220,8 @@ class FeedViewModel(
                     query = _searchQuery.value.takeIf { it.isNotEmpty() },
                     sort = _sort.value,
                     page = nextPage,
-                    limit = 20
+                    limit = 20,
+                    excludeSources = hiddenSourcesParam()
                 ).cards.map { it.toNewsItem() }
 
                 val duration = (System.currentTimeMillis() - startTime).toInt()

@@ -1,6 +1,7 @@
 const NewsCard = require('../models/NewsCard');
 const { assignStories, recentWindowStart } = require('./storyClusteringService');
 const { evaluateSummary } = require('./summaryQualityService');
+const { detectRegions } = require('./regionTaggingService');
 
 const RECENT_CARD_LIMIT = 500;
 
@@ -57,6 +58,7 @@ async function persistCards(cards, language, { countIngest = false } = {}) {
     if (review.status === 'pending') result.flaggedForReview++;
     if (card.isPrimary) result.storiesCreated++;
     else result.storiesJoined++;
+    const { regions, districts } = detectRegions(card);
 
     const update = {
       $set: {
@@ -68,6 +70,8 @@ async function persistCards(cards, language, { countIngest = false } = {}) {
         source: card.source,
         publishedAt: card.publishedAt,
         titleFingerprint: card.titleFingerprint || '',
+        regions,
+        districts,
         rawMetadata: { ...card.rawMetadata, storySimilarity: card.storySimilarity },
         scrapedAt: new Date()
       },

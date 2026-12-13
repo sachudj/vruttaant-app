@@ -117,7 +117,7 @@ Common `/auth/social` failure responses:
 | Method | Path | Auth | Description |
 | --- | --- | --- | --- |
 | GET | `/api/v1/user/profile` | User | Get profile + preferences |
-| PATCH | `/api/v1/user/profile` | User | Update language/categories preferences |
+| PATCH | `/api/v1/user/profile` | User | Update preferences: `language`, `categories`, `region { state, district }`, `followedSources`, `mutedSources`, `mutedCategories` |
 | GET | `/api/v1/user/notifications/preferences` | User | Get notification preferences |
 | PATCH | `/api/v1/user/notifications/preferences` | User | Update notification preferences |
 | POST | `/api/v1/user/notifications/devices` | User | Register push device |
@@ -162,7 +162,7 @@ Common `/auth/social` failure responses:
 | POST | `/api/v1/admin/loadtest/runs` | Admin | Ingest load-test run report |
 | GET | `/api/v1/admin/loadtest/history` | Admin | Load-test run history |
 | GET | `/api/v1/admin/loadtest/trends` | Admin | Aggregated load-test trends |
-| POST | `/api/v1/admin/notifications/send` | Admin | Broadcast admin push notification |
+| POST | `/api/v1/admin/notifications/send` | Admin | Push notification: `{ title, body, audience?: all\|breakingNews, languages?, states?, categories?, cardId? }`. Skips readers with notifications off or in their quiet hours |
 | GET | `/api/v1/admin/cohorts/stats` | Admin | Cohort aggregate stats |
 | GET | `/api/v1/admin/cohorts/:cohortId/users` | Admin | Paginated users in cohort |
 | GET | `/api/v1/admin/sources` | Admin | List source registry entries (`language`, `includeDisabled`, `includeSuspended` filters) |
@@ -172,6 +172,13 @@ Common `/auth/social` failure responses:
 | POST | `/api/v1/admin/review/:cardId` | Admin | Review one card: `{ action: "approve" \| "reject", aiSummary?, note? }`. Rejecting a story's main card promotes the next card in that story |
 
 The editorial web panel is served at `/admin` (not under `/api`) and uses these endpoints with an admin account.
+
+### Reference data
+
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| GET | `/api/v1/meta/languages` | Public | Launch languages (`LAUNCH_LANGUAGES`, default `en,hi,kn`) |
+| GET | `/api/v1/meta/regions` | Public | States and union territories, and Karnataka districts, with names in English, Hindi and Kannada |
 
 ### Public Badge Catalog
 
@@ -186,8 +193,12 @@ The editorial web panel is served at `/admin` (not under `/api`) and uses these 
 1. `language`: normalized aliases, defaults to `en`
 2. `page`: min `1`
 3. `limit`: `1..100`
-4. `sort`: `latest` or `relevance` or `trending`
+4. `sort`: `latest`, `relevance` (needs `q`), `trending` or `foryou`. `foryou` ranks by trend, freshness, the reader's topics, reading time per topic and source, home district/state and followed sources
 5. Optional: `category`, `q`
+6. Optional `region`: state or union territory code (ISO 3166-2:IN, e.g. `KA`); only cards that mention it
+7. Optional `excludeSources`: comma-separated source names to hide (up to 50)
+8. Signed-in readers: their `mutedSources` are always hidden, and `mutedCategories` too unless that `category` is asked for
+9. Response `filters` also has `region`
 
 ### `/api/v1/news/recommended`
 

@@ -78,11 +78,14 @@ async function cacheInvalidatePattern(pattern) {
  * Build a cache key for the news/cards endpoint.
  * Uses only anonymous-safe parameters; personalized requests skip the cache.
  */
-function buildCardsKey({ language, category, q, sort, page, limit, userId }) {
+function buildCardsKey({ language, category, q, sort, page, limit, userId, region, exclude }) {
   const cat = category || '';
   const query = q || '';
   const uid = userId || 'anon';
-  return `news:cards:${uid}:${language}:${cat}:${query}:${sort}:${page}:${limit}`;
+  const base = `news:cards:${uid}:${language}:${cat}:${query}:${sort}:${page}:${limit}`;
+  // Region and excluded sources only extend the key when used, so existing keys stay valid.
+  const extras = [region ? `r=${region}` : '', exclude ? `x=${exclude}` : ''].filter(Boolean);
+  return extras.length ? `${base}:${extras.join(':')}` : base;
 }
 
 /**
