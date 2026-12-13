@@ -61,6 +61,15 @@ The production app build points at `https://api.vruttaant.app` (`mobile_app/env/
       `EMAIL_USER`, `EMAIL_PASS`, `EMAIL_FROM` on `vruttaant-api` (or on the worker, once there is one)
 - [ ] Set `ENABLE_DAILY_DIGEST=true` on the same service
 
+### 7. Crawler information page
+The backend now identifies itself to news sites as `VruttaantBot/1.0 (+https://vruttaant.app/bot)`.
+Publishers check that URL to see who is crawling them and how to opt out.
+
+- [ ] Publish a short page at `https://vruttaant.app/bot`: what Vruttaant is, that it reads public
+      feeds, respects `robots.txt` (user agent token `VruttaantBot`), links back to every article,
+      and a contact email for publishers
+- [ ] Or tell me another URL to use and I'll change `CRAWLER_USER_AGENT`
+
 ## Later (Phase 3, before public launch)
 
 - [ ] Google Play Console developer account (one-time fee) and enrol in Play App Signing

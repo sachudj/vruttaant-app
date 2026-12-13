@@ -1,3 +1,13 @@
+// These tests cover parsing and summarising. Robots.txt handling is tested in
+// crawlerService.test.js, so here every URL is allowed and no robots.txt is
+// fetched; global.fetch mocks then only see page, feed and LLM requests.
+jest.mock('../crawlerService', () => ({
+  ...jest.requireActual('../crawlerService'),
+  isAllowedByRobots: jest.fn(async () => true),
+  getSitemapsFromRobots: jest.fn(async () => []),
+  politeFetch: jest.fn((url, options = {}) => global.fetch(url, options))
+}));
+
 const {
   normalizeLanguage,
   normalizeCategory,

@@ -98,9 +98,11 @@ vruttaant-app/
    - Next images are prefetched for smoother card transitions
 
 2. **News Ingestion (Backend)**
-   - Mobile/external requests send source URL
-   - Backend uses Cheerio to scrape HTML
-   - Extracts title, summary, image URL, publish date
+   - The scheduled sync reads each enabled source in the `NewsSource` registry
+   - **Feeds first**: the source's stored `feedUrl`, else a feed advertised on its page (`<link rel="alternate">`), else a news sitemap listed in `robots.txt`. RSS 2.0, RSS 1.0, Atom and Google News sitemaps are supported; the found feed is saved on the source
+   - **HTML fallback**: only when no feed exists, the page is parsed with Cheerio
+   - Every request identifies as `VruttaantBot` and is checked against the site's `robots.txt` (cached; unreachable robots.txt means "don't crawl")
+   - Extracts title, summary, image URL, publish date; feed items older than `FEED_MAX_ITEM_AGE_HOURS` are skipped
    - Sends scraped content to LLM with prompt: `Summarize this news in exactly 60 words in [Language], keeping a neutral tone.`
    - Adds `aiSummary` to each card (empty fallback when LLM config is missing)
    - Persists unique cards to MongoDB (upsert strategy)

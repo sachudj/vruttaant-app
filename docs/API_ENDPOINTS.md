@@ -166,7 +166,7 @@ Common `/auth/social` failure responses:
 | GET | `/api/v1/admin/cohorts/stats` | Admin | Cohort aggregate stats |
 | GET | `/api/v1/admin/cohorts/:cohortId/users` | Admin | Paginated users in cohort |
 | GET | `/api/v1/admin/sources` | Admin | List source registry entries (`language`, `includeDisabled`, `includeSuspended` filters) |
-| PATCH | `/api/v1/admin/sources/:sourceId` | Admin | Update one source (enable/disable, priority, reliability, suspension) |
+| PATCH | `/api/v1/admin/sources/:sourceId` | Admin | Update one source (enable/disable, priority, reliability, suspension, `feedUrl`; empty `feedUrl` re-enables auto-discovery) |
 | PATCH | `/api/v1/admin/sources/language/:language` | Admin | Bulk update all sources for a language |
 
 ### Public Badge Catalog
