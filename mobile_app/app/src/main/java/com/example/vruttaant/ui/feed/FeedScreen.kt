@@ -648,8 +648,9 @@ fun NewsCardScreen(
                     IconButton(
                         onClick = {
                             onShare()
-                            val text = if (item.originalUrl.isNotEmpty()) {
-                                "${displayTitle}\n\n${item.originalUrl}"
+                            val link = item.shareLink(com.example.mobile_app.BuildConfig.API_BASE_URL)
+                            val text = if (link.isNotEmpty()) {
+                                "${displayTitle}\n\n${link}"
                             } else {
                                 "${displayTitle}\n\n${displaySummary}"
                             }

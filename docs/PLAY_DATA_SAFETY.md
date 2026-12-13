@@ -31,7 +31,7 @@ below is **collected, not shared**.
 | App activity → Other user-generated content | Yes | Optional | App functionality | Bookmarks, followed and hidden sources |
 | App info and performance → Crash logs | **No** | — | — | Until decision D6; then **Yes**, Analytics |
 | App info and performance → Diagnostics | No | — | — | Request logs on the server hold no device data |
-| Device or other IDs | Yes | Optional (only if notifications are on) | App functionality | Firebase Cloud Messaging push token, platform and app version |
+| Device or other IDs | Yes | Optional (only for signed-in readers) | App functionality | Firebase Cloud Messaging push token, platform, app version and the phone's maker and model name |
 
 **Not collected:** name, phone number, address, precise location, contacts, photos, files,
 messages, health, financial info, web browsing history, installed apps, audio. "Listen" uses the

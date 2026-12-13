@@ -110,8 +110,13 @@ Goal: a public Play Store release.
 
 ### Phase 4 — Growth
 
-- [ ] Home-screen widgets, offline packs
-- [ ] Web app and/or iOS
+- [x] Shareable story pages with link previews; the app's Share button links to them
+- [x] Web reader at `/read` (English, Hindi, Kannada; state filter)
+- [x] Push notifications that work end to end: permission on Android 13+, token sent after
+      sign-in, channel in the reader's language, shown while the app is open
+- [ ] Home-screen widget and offline packs: the app already keeps the last feed for offline
+      reading; a widget needs a device to test on, so it waits until the release build is verified
+- [ ] iOS app
 - [ ] Publisher partnership programme and revenue model (ads / sponsorships)
 
 ## Decisions and manual work

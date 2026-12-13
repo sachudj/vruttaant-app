@@ -1,6 +1,10 @@
 package com.example.vruttaant
 
 import com.example.mobile_app.BuildConfig
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -13,6 +17,8 @@ import com.example.vruttaant.data.FeedCacheRepository
 import com.example.vruttaant.data.PreferencesRepository
 import com.example.vruttaant.data.api.AuthInterceptor
 import com.example.vruttaant.data.api.NewsApiService
+import com.example.vruttaant.service.NotificationChannels
+import com.example.vruttaant.service.PushRegistration
 import com.example.vruttaant.ui.auth.AuthViewModel
 import com.example.vruttaant.ui.bookmarks.BookmarksViewModel
 import com.example.vruttaant.ui.feed.FeedScreen
@@ -81,6 +87,14 @@ fun MainNavigation() {
     val feedViewModel = remember { FeedViewModel(apiService, authRepository, preferencesRepository, cacheRepository) }
     val settingsViewModel = remember { SettingsViewModel(apiService, authRepository, preferencesRepository) }
 
+    // Push: keep the server's copy of this phone's token current for a signed-in reader.
+    LaunchedEffect(Unit) {
+        if (authRepository.isLoggedIn) PushRegistration.registerCurrentToken(apiService)
+    }
+    val notificationPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { /* The reader's choice; nothing else to do. */ }
+
     // 3. Dynamic App language context provider
     var currentLanguage by remember { mutableStateOf(preferencesRepository.languageCode) }
 
@@ -105,6 +119,16 @@ fun MainNavigation() {
                     )
                 }
                 entry<Feed> {
+                    // Ask once for notifications (Android 13+), when the reader first reaches the feed.
+                    LaunchedEffect(Unit) {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                            !NotificationChannels.canPost(context) &&
+                            !preferencesRepository.notificationPermissionAsked
+                        ) {
+                            preferencesRepository.notificationPermissionAsked = true
+                            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        }
+                    }
                     FeedScreen(
                         viewModel = feedViewModel,
                         authViewModel = authViewModel,

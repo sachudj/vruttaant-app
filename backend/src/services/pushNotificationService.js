@@ -32,6 +32,22 @@ function initialize() {
 // Call initialize immediately
 initialize();
 
+// Must match NotificationChannels.NEWS in the Android app.
+const ANDROID_CHANNEL_ID = 'news_updates';
+const ANDROID_OPTIONS = {
+  priority: 'high',
+  notification: { channelId: ANDROID_CHANNEL_ID }
+};
+
+/** FCM data values must be strings. */
+function stringifyData(data = {}) {
+  return Object.fromEntries(
+    Object.entries(data || {})
+      .filter(([, value]) => value !== undefined && value !== null)
+      .map(([key, value]) => [key, typeof value === 'string' ? value : JSON.stringify(value)])
+  );
+}
+
 /**
  * Helper to construct the message payload
  */
@@ -42,13 +58,8 @@ function createMessage(token, title, body, data = {}) {
       title,
       body
     },
-    data: {
-      ...data,
-      click_action: 'FLUTTER_NOTIFICATION_CLICK' // Standard for flutter
-    },
-    android: {
-      priority: 'high'
-    },
+    data: stringifyData(data),
+    android: ANDROID_OPTIONS,
     apns: {
       payload: {
         aps: {
@@ -95,11 +106,8 @@ async function sendMulticast(tokens, title, body, data = {}) {
   const message = {
     tokens,
     notification: { title, body },
-    data: {
-      ...data,
-      click_action: 'FLUTTER_NOTIFICATION_CLICK'
-    },
-    android: { priority: 'high' },
+    data: stringifyData(data),
+    android: ANDROID_OPTIONS,
     apns: {
       payload: { aps: { contentAvailable: true, sound: 'default' } }
     }
@@ -128,7 +136,10 @@ async function sendMulticast(tokens, title, body, data = {}) {
 module.exports = {
   sendToDevice,
   sendMulticast,
+  ANDROID_CHANNEL_ID,
   // export for testing
+  _createMessage: createMessage,
+  _stringifyData: stringifyData,
   _isInitialized: () => isInitialized,
   _resetInitialization: () => { isInitialized = false; }
 };

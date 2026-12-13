@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vruttaant · Short news in English, Hindi and Kannada</title>
+  <meta name="description" content="Short summaries of the day's news in English, हिन्दी and ಕನ್ನಡ, with a link to every original article.">
+  <meta property="og:site_name" content="Vruttaant">
+  <meta property="og:title" content="Vruttaant · Short news in your language">
+  <meta property="og:description" content="Short summaries of the day's news in English, हिन्दी and ಕನ್ನಡ.">
+  <link rel="stylesheet" href="/web/story.css">
+  <script src="/web/reader.js" defer></script>
+</head>
+<body>
+<main>
+  <header>
+    <a class="brand" href="/read">Vruttaant</a>
+    <div class="tabs" role="group" aria-label="Language">
+      <button type="button" data-lang="en" aria-pressed="true">English</button>
+      <button type="button" data-lang="hi" aria-pressed="false">हिन्दी</button>
+      <button type="button" data-lang="kn" aria-pressed="false">ಕನ್ನಡ</button>
+    </div>
+  </header>
+  <div class="controls">
+    <select id="sort" aria-label="Sort">
+      <option value="latest">Latest</option>
+      <option value="trending">Trending</option>
+    </select>
+    <select id="region" aria-label="Region">
+      <option value="">All India</option>
+    </select>
+  </div>
+  <ul class="cards" id="cards" aria-live="polite"></ul>
+  <p class="status" id="status">Loading…</p>
+  <button type="button" class="more" id="more" hidden>More stories</button>
+</main>
+</body>
+</html>

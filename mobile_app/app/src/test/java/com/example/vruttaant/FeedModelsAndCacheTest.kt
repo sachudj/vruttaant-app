@@ -3,6 +3,7 @@ package com.example.vruttaant
 import com.example.vruttaant.data.FeedCacheRepository
 import com.example.vruttaant.data.model.BookmarkItem
 import com.example.vruttaant.data.model.NewsCardNetwork
+import com.example.vruttaant.data.model.NewsItem
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Test
@@ -92,5 +93,24 @@ class FeedModelsAndCacheTest {
         )
 
         assertEquals("hi::all::none::relevance", keyAll)
+    }
+
+    private fun item(id: String?, url: String?) = NewsItem(
+        id = id, title = "T", summary = "S", imageUrl = "", source = "Src",
+        category = "General", url = url, language = "kn", readingTime = 1
+    )
+
+    @Test
+    fun shareLinkPointsAtTheStoryPage() {
+        val link = item("507f1f77bcf86cd799439011", "https://publisher.example/a")
+            .shareLink("https://api.vruttaant.app/")
+        assertEquals("https://api.vruttaant.app/story/507f1f77bcf86cd799439011", link)
+    }
+
+    @Test
+    fun shareLinkFallsBackToTheOriginalWithoutAServerId() {
+        assertEquals("https://publisher.example/a", item(null, "https://publisher.example/a").shareLink("https://x"))
+        assertEquals("https://publisher.example/a", item("not-an-id", " https://publisher.example/a ").shareLink("https://x"))
+        assertEquals("", item(null, null).shareLink("https://x"))
     }
 }
