@@ -59,7 +59,8 @@ strong second.
 Goal: an honest, shippable base.
 
 - [x] Correct README status and feature claims; align documented and CI Node versions (Node 24 LTS, `.nvmrc`)
-- [ ] Real `applicationId` (e.g. `in.vruttaant.app`) — needs a new Firebase app registration and `google-services.json`
+- [x] Application ID `in.vruttaant.app`
+- [ ] Register `in.vruttaant.app` in Firebase and replace `mobile_app/app/google-services.json`
 - [x] Release keystore via CI secrets or local `keystore.properties`; R8 minification + keep rules
 - [x] Disable cleartext traffic for release builds (allowed in debug only)
 - [x] Exclude sign-in tokens and feed cache from Android backup

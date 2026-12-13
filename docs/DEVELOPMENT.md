@@ -189,7 +189,7 @@ db.newscards.findOne()
 **Logcat logs**:
 Filter for application fatal exception and launch traces:
 ```bash
-adb logcat -d | grep -E "AndroidRuntime|FATAL|com.example.mobile_app"
+adb logcat -d | grep -E "AndroidRuntime|FATAL|in.vruttaant.app"
 ```
 
 **Console logs**:

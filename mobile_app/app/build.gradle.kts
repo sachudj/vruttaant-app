@@ -53,7 +53,7 @@ android {
     namespace = "com.example.mobile_app"
     compileSdk = 36
     defaultConfig {
-        applicationId = "com.example.mobile_app"
+        applicationId = "in.vruttaant.app"
         minSdk = 24
         targetSdk = 36
         versionCode = appVersionCode
