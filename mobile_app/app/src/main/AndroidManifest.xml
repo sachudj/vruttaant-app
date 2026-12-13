@@ -3,6 +3,13 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Lets the app find the phone's text-to-speech engine (Android 11+) for Listen. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
+
     <application
         android:name="com.example.vruttaant.MyApplication"
         android:allowBackup="true"

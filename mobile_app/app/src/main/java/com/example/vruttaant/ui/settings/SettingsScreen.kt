@@ -20,6 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.vruttaant.data.Regions
 import com.example.vruttaant.data.model.DeviceItem
 import com.example.vruttaant.data.model.NotificationPrefs
 import com.example.vruttaant.ui.theme.LocalAppLanguage
@@ -41,6 +42,9 @@ fun SettingsScreen(
     val themeMode by viewModel.themeMode.collectAsState()
     val languageCode by viewModel.languageCode.collectAsState()
     val selectedCategories by viewModel.selectedCategories.collectAsState()
+    val regionState by viewModel.regionState.collectAsState()
+    val regionDistrict by viewModel.regionDistrict.collectAsState()
+    val hiddenSources by viewModel.hiddenSources.collectAsState()
 
     // Notification states
     val notificationPrefs by viewModel.notificationPrefs.collectAsState()
@@ -54,11 +58,16 @@ fun SettingsScreen(
     var tempTheme by remember { mutableStateOf(themeMode) }
     var tempLanguage by remember { mutableStateOf(languageCode) }
     val tempCategories = remember { mutableStateListOf<String>() }
+    var tempRegionState by remember { mutableStateOf(regionState) }
+    var tempRegionDistrict by remember { mutableStateOf(regionDistrict) }
 
     // Dropdown expanded states
     var languageExpanded by remember { mutableStateOf(false) }
+    var stateExpanded by remember { mutableStateOf(false) }
+    var districtExpanded by remember { mutableStateOf(false) }
 
-    val languages = listOf("en", "hi", "bn", "mr", "te", "ta", "gu", "ur", "kn", "or", "ml")
+    // Launch languages: the app's own text exists in these.
+    val languages = Localizations.uiLanguages
     val categoriesList = listOf(
         "Politics", "Sports", "Entertainment", "Business", "Tech",
         "World", "Health", "Science", "Education", "General"
@@ -70,11 +79,13 @@ fun SettingsScreen(
     val textSecondary = Color.LightGray
 
     // Initialize temporary values when details load
-    LaunchedEffect(themeMode, languageCode, selectedCategories) {
+    LaunchedEffect(themeMode, languageCode, selectedCategories, regionState, regionDistrict) {
         tempTheme = themeMode
         tempLanguage = languageCode
         tempCategories.clear()
         tempCategories.addAll(selectedCategories)
+        tempRegionState = regionState
+        tempRegionDistrict = regionDistrict
     }
 
     // Synchronize remote settings on entry
@@ -98,6 +109,8 @@ fun SettingsScreen(
                                 theme = tempTheme,
                                 language = tempLanguage,
                                 categories = tempCategories.toSet(),
+                                regionState = tempRegionState,
+                                regionDistrict = tempRegionDistrict,
                                 onSaved = onBackClick
                             )
                         }
@@ -330,6 +343,171 @@ fun SettingsScreen(
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold
                                 )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Home region and hidden sources
+            Card(
+                colors = CardDefaults.cardColors(containerColor = cardBg),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 8.dp)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        text = Localizations.getString("home_region", language),
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = primaryColor
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = Localizations.getString("home_region_hint", language),
+                        fontSize = 12.sp,
+                        color = textSecondary
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    val notSet = Localizations.getString("not_set", language)
+                    Text(
+                        text = Localizations.getString("state", language),
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = textSecondary
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Box {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Color(0xFF2B2B2B))
+                                .clickable { stateExpanded = true }
+                                .padding(14.dp)
+                        ) {
+                            Text(
+                                text = Regions.state(tempRegionState)?.label(language) ?: notSet,
+                                color = textColor,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = stateExpanded,
+                            onDismissRequest = { stateExpanded = false },
+                            modifier = Modifier.background(Color(0xFF2B2B2B))
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text(notSet, color = textColor) },
+                                onClick = {
+                                    tempRegionState = ""
+                                    tempRegionDistrict = ""
+                                    stateExpanded = false
+                                }
+                            )
+                            Regions.states.sortedBy { it.label(language) }.forEach { place ->
+                                DropdownMenuItem(
+                                    text = { Text(place.label(language), color = textColor) },
+                                    onClick = {
+                                        if (tempRegionState != place.code) tempRegionDistrict = ""
+                                        tempRegionState = place.code
+                                        stateExpanded = false
+                                    }
+                                )
+                            }
+                        }
+                    }
+
+                    val districtOptions = Regions.districtsOf(tempRegionState)
+                    if (districtOptions.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text(
+                            text = Localizations.getString("district", language),
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = textSecondary
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Box {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(Color(0xFF2B2B2B))
+                                    .clickable { districtExpanded = true }
+                                    .padding(14.dp)
+                            ) {
+                                Text(
+                                    text = districtOptions.firstOrNull { it.id == tempRegionDistrict }?.label(language) ?: notSet,
+                                    color = textColor,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                            DropdownMenu(
+                                expanded = districtExpanded,
+                                onDismissRequest = { districtExpanded = false },
+                                modifier = Modifier.background(Color(0xFF2B2B2B))
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text(notSet, color = textColor) },
+                                    onClick = {
+                                        tempRegionDistrict = ""
+                                        districtExpanded = false
+                                    }
+                                )
+                                districtOptions.sortedBy { it.label(language) }.forEach { district ->
+                                    DropdownMenuItem(
+                                        text = { Text(district.label(language), color = textColor) },
+                                        onClick = {
+                                            tempRegionDistrict = district.id
+                                            districtExpanded = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(20.dp))
+                    Text(
+                        text = Localizations.getString("hidden_sources", language),
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = textSecondary
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    if (hiddenSources.isEmpty()) {
+                        Text(
+                            text = Localizations.getString("no_hidden_sources", language),
+                            fontSize = 13.sp,
+                            color = Color.Gray
+                        )
+                    } else {
+                        hiddenSources.sorted().forEach { source ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = source,
+                                    color = textColor,
+                                    fontSize = 14.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                TextButton(onClick = { viewModel.showSourceAgain(source) }) {
+                                    Text(
+                                        text = Localizations.getString("show_again", language),
+                                        color = primaryColor
+                                    )
+                                }
                             }
                         }
                     }

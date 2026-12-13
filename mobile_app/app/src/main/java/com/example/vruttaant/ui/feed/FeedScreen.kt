@@ -69,6 +69,10 @@ fun FeedScreen(
     val searchQuery by viewModel.searchQuery.collectAsState()
     val sort by viewModel.sort.collectAsState()
     val bookmarkedUrls by viewModel.bookmarkedUrls.collectAsState()
+    val readAloud = remember { ReadAloud(context) }
+    DisposableEffect(Unit) {
+        onDispose { readAloud.shutdown() }
+    }
 
     var showSearchSheet by remember { mutableStateOf(false) }
     var showBookmarksSheet by remember { mutableStateOf(false) }
@@ -150,6 +154,7 @@ fun FeedScreen(
 
                 // Observe active page index changes to track view analytics
                 LaunchedEffect(pagerState.currentPage) {
+                    readAloud.stop()
                     viewModel.trackActiveCard(pagerState.currentPage)
                     viewModel.loadMoreIfNeeded(pagerState.currentPage)
                 }
@@ -180,6 +185,27 @@ fun FeedScreen(
                                     onBookmarkToggle = { viewModel.toggleBookmark(item, onLoginRequired = { showLoginSheet = true }) },
                                     onTranslateRequested = { onResult -> viewModel.translateStory(item, onResult) },
                                     onShare = { viewModel.trackShare(item) },
+                                    isSpeaking = readAloud.speakingId == item.speechId,
+                                    onListen = { text, lang ->
+                                        if (readAloud.speakingId == item.speechId) {
+                                            readAloud.stop()
+                                        } else if (!readAloud.speak(item.speechId, text, lang)) {
+                                            android.widget.Toast.makeText(
+                                                context,
+                                                Localizations.getString("tts_unavailable", language),
+                                                android.widget.Toast.LENGTH_LONG
+                                            ).show()
+                                        }
+                                    },
+                                    onHideSource = {
+                                        readAloud.stop()
+                                        viewModel.hideSource(item.source)
+                                        android.widget.Toast.makeText(
+                                            context,
+                                            Localizations.getString("source_hidden", language).replace("{source}", item.source),
+                                            android.widget.Toast.LENGTH_LONG
+                                        ).show()
+                                    },
                                     onSourceClick = {
                                         if (item.originalUrl.isNotEmpty()) {
                                             try {
@@ -363,6 +389,9 @@ fun NewsCardScreen(
     onBookmarkToggle: () -> Unit,
     onTranslateRequested: ((title: String, summary: String, isSuccess: Boolean) -> Unit) -> Unit,
     onShare: () -> Unit,
+    isSpeaking: Boolean,
+    onListen: (text: String, languageCode: String) -> Unit,
+    onHideSource: () -> Unit,
     onSourceClick: () -> Unit
 ) {
     val language = LocalAppLanguage.current
@@ -551,6 +580,25 @@ fun NewsCardScreen(
 
                 // Actions row
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // Listen (read aloud on the phone)
+                    IconButton(
+                        onClick = {
+                            // A translated story is in the app language.
+                            val speechLanguage = if (translationState == "translated") language else (item.language ?: language)
+                            onListen("$displayTitle. $displaySummary", speechLanguage)
+                        },
+                        modifier = Modifier
+                            .size(36.dp)
+                            .background(Color.White.copy(alpha = 0.16f), CircleShape)
+                    ) {
+                        Icon(
+                            imageVector = if (isSpeaking) Icons.Default.Stop else Icons.Default.Headphones,
+                            contentDescription = Localizations.getString(if (isSpeaking) "stop_listening" else "listen", language),
+                            tint = Color.White,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+
                     // Translate Toggle
                     IconButton(
                         onClick = {
@@ -632,6 +680,36 @@ fun NewsCardScreen(
                             tint = if (isBookmarked) Color.Yellow else Color.White,
                             modifier = Modifier.size(18.dp)
                         )
+                    }
+
+                    // More: hide this source
+                    Box {
+                        var menuOpen by remember(item) { mutableStateOf(false) }
+                        IconButton(
+                            onClick = { menuOpen = true },
+                            modifier = Modifier
+                                .size(36.dp)
+                                .background(Color.White.copy(alpha = 0.16f), CircleShape)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.MoreVert,
+                                contentDescription = Localizations.getString("more_options", language),
+                                tint = Color.White,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                            DropdownMenuItem(
+                                text = {
+                                    Text(Localizations.getString("hide_source", language).replace("{source}", item.source))
+                                },
+                                leadingIcon = { Icon(Icons.Default.VisibilityOff, contentDescription = null) },
+                                onClick = {
+                                    menuOpen = false
+                                    onHideSource()
+                                }
+                            )
+                        }
                     }
                 }
             }

@@ -78,9 +78,20 @@ data class BookmarkRequest(
 )
 
 @Serializable
+data class RegionPreference(
+    val state: String = "",
+    val district: String = ""
+)
+
+// Fields left null are not sent, so a partial update never clears the others.
+@Serializable
 data class ProfilePreferences(
     val language: String? = null,
-    val categories: List<String>? = null
+    val categories: List<String>? = null,
+    val region: RegionPreference? = null,
+    val followedSources: List<String>? = null,
+    val mutedSources: List<String>? = null,
+    val mutedCategories: List<String>? = null
 )
 
 @Serializable

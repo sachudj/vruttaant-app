@@ -79,7 +79,7 @@ fun SearchSortSheet(
             Spacer(modifier = Modifier.height(10.dp))
 
             Column(Modifier.selectableGroup()) {
-                val sortOptions = listOf("latest", "relevance")
+                val sortOptions = listOf("foryou", "latest", "relevance")
                 sortOptions.forEach { option ->
                     Row(
                         Modifier
@@ -99,10 +99,10 @@ fun SearchSortSheet(
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
-                            text = if (option == "latest") {
-                                Localizations.getString("sort_latest", language)
-                            } else {
-                                Localizations.getString("sort_relevance", language)
+                            text = when (option) {
+                                "foryou" -> Localizations.getString("sort_foryou", language)
+                                "latest" -> Localizations.getString("sort_latest", language)
+                                else -> Localizations.getString("sort_relevance", language)
                             },
                             color = textColor,
                             fontSize = 15.sp

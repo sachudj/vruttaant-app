@@ -19,6 +19,11 @@ data class NewsItem(
 
     val analyticsCardId: String
         get() = id?.trim().orEmpty()
+
+    /** Stable id for read-aloud: the card id, or the URL and title. */
+    val speechId: String
+        get() = id?.trim()?.takeIf { it.isNotEmpty() } ?: "${originalUrl}|${title}"
+
 }
 
 @Serializable
