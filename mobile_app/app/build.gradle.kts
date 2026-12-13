@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.compose.compiler)
@@ -30,7 +32,7 @@ if (envFile.exists()) {
 // Release signing. Values come from environment variables (CI) or from an
 // untracked keystore.properties next to this file (local). When none are set
 // the release build is left unsigned rather than signed with the debug key.
-val keystoreProps = java.util.Properties().apply {
+val keystoreProps = Properties().apply {
     val f = file("keystore.properties")
     if (f.exists()) f.inputStream().use { load(it) }
 }
