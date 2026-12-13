@@ -177,3 +177,21 @@ Readers keep a home `region { state, district }`, `followedSources`, `mutedSourc
 - followed sources (×1.4).
 
 Admin notifications can target languages, states and topics. They always skip readers who switched notifications off or are in their quiet hours, in their own time zone.
+
+## Privacy, consent and account deletion
+
+Built for India's DPDP Act 2023 and Play's account-deletion rule.
+
+- **Consent** lives on `User.consent`: the accepted `policyVersion` and a `personalization`
+  switch (on by default). The app records the version when onboarding finishes and sends it on
+  the next settings sync. When personalisation is off, `POST /analytics/events` stores the event
+  without `userId` and `sessionId`, so trending counts still work but nothing links back to the
+  reader, and the app stops sending its session ID.
+- **Deletion** (`DELETE /user/account`, `accountPrivacyService.deleteAccount`) removes the user,
+  bookmarks, notification devices, refresh tokens, badges and cohort rows, and unsets the user and
+  session link on activity events. An audit log line keeps only a one-way hash of the user ID.
+- **Export** (`GET /user/export`) returns the profile, preferences, consent, bookmarks, devices
+  (without push tokens) and up to 5,000 activity events.
+- **Legal pages** are static files in `backend/public/legal/`, served at `/privacy`, `/terms` and
+  `/account-deletion`. `PRIVACY_POLICY_VERSION` on the server and in the app must match; a test
+  checks this against the page too.

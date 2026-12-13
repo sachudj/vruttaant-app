@@ -148,6 +148,15 @@ app.use('/admin', express.static(require('path').join(__dirname, '..', 'public',
   }
 }));
 
+// Public legal pages: /privacy, /terms, /account-deletion (linked from the app and Play listing).
+app.use(express.static(require('path').join(__dirname, '..', 'public', 'legal'), {
+  index: false,
+  extensions: ['html'],
+  setHeaders(res) {
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+  }
+}));
+
 app.get('/api/docs.json', (req, res) => {
   res.status(200).json(openApiSpec);
 });

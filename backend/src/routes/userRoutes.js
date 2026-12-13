@@ -16,12 +16,19 @@ const {
 	validateNotificationDeviceId
 } = require('../validation/notificationValidators');
 const { verifyAccessToken } = require('../middleware/authMiddleware');
+const { deleteMyAccount, exportMyData, getConsent, updateConsent } = require('../controllers/privacyController');
 
 const router = express.Router();
 
 router.use(verifyAccessToken);
 
 router.get('/profile', getProfile);
+
+// Privacy: consent, data export and account deletion
+router.get('/consent', getConsent);
+router.put('/consent', updateConsent);
+router.get('/export', exportMyData);
+router.delete('/account', deleteMyAccount);
 router.patch('/profile', validateProfileUpdate, updateProfile);
 
 router.get('/notifications/preferences', getNotificationPreferences);

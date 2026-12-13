@@ -129,7 +129,22 @@ object Localizations {
         "listen" to "Listen",
         "stop_listening" to "Stop",
         "tts_unavailable" to "Read-aloud is not available for this language on this phone.",
-        "more_options" to "More options"
+        "more_options" to "More options",
+        "privacy" to "Privacy",
+        "personalise_activity" to "Personalise with my reading activity",
+        "personalise_activity_hint" to "When off, what you read is counted without your account and \"For you\" uses only your chosen topics and region.",
+        "privacy_policy" to "Privacy policy",
+        "terms_of_use" to "Terms of use",
+        "download_my_data" to "Download my data",
+        "data_downloaded" to "Your data was saved",
+        "data_download_failed" to "Could not download your data. Try again.",
+        "delete_account" to "Delete account",
+        "delete_account_body" to "This permanently deletes your account, preferences, bookmarks and devices. It cannot be undone.",
+        "delete_account_password" to "Password (if you signed up with email)",
+        "delete_account_failed" to "Could not delete your account. Check your password and try again.",
+        "account_deleted" to "Your account was deleted",
+        "cancel" to "Cancel",
+        "onboarding_consent" to "By continuing you agree to the Terms of use and the Privacy policy."
     )
 
     val hi = mapOf(
@@ -256,8 +271,22 @@ object Localizations {
         "listen" to "सुनें",
         "stop_listening" to "रोकें",
         "tts_unavailable" to "इस फ़ोन पर इस भाषा में सुनने की सुविधा उपलब्ध नहीं है।",
-        "more_options" to "और विकल्प"
-
+        "more_options" to "और विकल्प",
+        "privacy" to "निजता",
+        "personalise_activity" to "मेरी पढ़ने की गतिविधि से अनुकूल बनाएँ",
+        "personalise_activity_hint" to "बंद होने पर, आप क्या पढ़ते हैं यह आपके खाते के बिना गिना जाता है और \"आपके लिए\" केवल आपके चुने विषय और क्षेत्र का उपयोग करता है।",
+        "privacy_policy" to "निजता नीति",
+        "terms_of_use" to "उपयोग की शर्तें",
+        "download_my_data" to "मेरा डेटा डाउनलोड करें",
+        "data_downloaded" to "आपका डेटा सहेज लिया गया",
+        "data_download_failed" to "आपका डेटा डाउनलोड नहीं हो सका। फिर से कोशिश करें।",
+        "delete_account" to "खाता हटाएँ",
+        "delete_account_body" to "इससे आपका खाता, पसंद, बुकमार्क और डिवाइस हमेशा के लिए हट जाएँगे। इसे वापस नहीं किया जा सकता।",
+        "delete_account_password" to "पासवर्ड (यदि आपने ईमेल से साइन अप किया है)",
+        "delete_account_failed" to "आपका खाता हटाया नहीं जा सका। अपना पासवर्ड जाँचें और फिर से कोशिश करें।",
+        "account_deleted" to "आपका खाता हटा दिया गया",
+        "cancel" to "रद्द करें",
+        "onboarding_consent" to "जारी रखकर आप उपयोग की शर्तों और निजता नीति से सहमत होते हैं।"
     )
 
     // Kannada. Reviewed by a native speaker before release (see docs/MANUAL_TASKS.md).
@@ -385,7 +414,22 @@ object Localizations {
         "listen" to "ಆಲಿಸಿ",
         "stop_listening" to "ನಿಲ್ಲಿಸಿ",
         "tts_unavailable" to "ಈ ಫೋನ್‌ನಲ್ಲಿ ಈ ಭಾಷೆಗೆ ಓದಿ ಹೇಳುವ ಸೌಲಭ್ಯ ಲಭ್ಯವಿಲ್ಲ.",
-        "more_options" to "ಇನ್ನಷ್ಟು ಆಯ್ಕೆಗಳು"
+        "more_options" to "ಇನ್ನಷ್ಟು ಆಯ್ಕೆಗಳು",
+        "privacy" to "ಗೌಪ್ಯತೆ",
+        "personalise_activity" to "ನನ್ನ ಓದುವ ಚಟುವಟಿಕೆಯಿಂದ ವೈಯಕ್ತೀಕರಿಸಿ",
+        "personalise_activity_hint" to "ಆಫ್ ಮಾಡಿದಾಗ, ನೀವು ಓದುವುದನ್ನು ನಿಮ್ಮ ಖಾತೆ ಇಲ್ಲದೆ ಎಣಿಸಲಾಗುತ್ತದೆ ಮತ್ತು \"ನಿಮಗಾಗಿ\" ನೀವು ಆಯ್ಕೆ ಮಾಡಿದ ವಿಷಯಗಳು ಮತ್ತು ಪ್ರದೇಶವನ್ನು ಮಾತ್ರ ಬಳಸುತ್ತದೆ.",
+        "privacy_policy" to "ಗೌಪ್ಯತಾ ನೀತಿ",
+        "terms_of_use" to "ಬಳಕೆಯ ನಿಯಮಗಳು",
+        "download_my_data" to "ನನ್ನ ಡೇಟಾ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ",
+        "data_downloaded" to "ನಿಮ್ಮ ಡೇಟಾ ಉಳಿಸಲಾಗಿದೆ",
+        "data_download_failed" to "ನಿಮ್ಮ ಡೇಟಾ ಡೌನ್‌ಲೋಡ್ ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+        "delete_account" to "ಖಾತೆ ಅಳಿಸಿ",
+        "delete_account_body" to "ಇದು ನಿಮ್ಮ ಖಾತೆ, ಆದ್ಯತೆಗಳು, ಬುಕ್‌ಮಾರ್ಕ್‌ಗಳು ಮತ್ತು ಸಾಧನಗಳನ್ನು ಶಾಶ್ವತವಾಗಿ ಅಳಿಸುತ್ತದೆ. ಇದನ್ನು ಹಿಂಪಡೆಯಲು ಸಾಧ್ಯವಿಲ್ಲ.",
+        "delete_account_password" to "ಪಾಸ್‌ವರ್ಡ್ (ನೀವು ಇಮೇಲ್ ಮೂಲಕ ಸೈನ್ ಅಪ್ ಮಾಡಿದ್ದರೆ)",
+        "delete_account_failed" to "ನಿಮ್ಮ ಖಾತೆಯನ್ನು ಅಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ನಿಮ್ಮ ಪಾಸ್‌ವರ್ಡ್ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+        "account_deleted" to "ನಿಮ್ಮ ಖಾತೆಯನ್ನು ಅಳಿಸಲಾಗಿದೆ",
+        "cancel" to "ರದ್ದುಮಾಡಿ",
+        "onboarding_consent" to "ಮುಂದುವರಿಯುವ ಮೂಲಕ ನೀವು ಬಳಕೆಯ ನಿಯಮಗಳು ಮತ್ತು ಗೌಪ್ಯತಾ ನೀತಿಗೆ ಒಪ್ಪುತ್ತೀರಿ."
     )
 
     /** Languages the app's own text is available in. */

@@ -96,9 +96,36 @@ Publishers check that URL to see who is crawling them and how to opt out.
       and a contact email for publishers
 - [ ] Or tell me another URL to use and I'll change `CRAWLER_USER_AGENT`
 
-## Later (Phase 3, before public launch)
+## Needed before public launch (Phase 3)
+
+### 8. Get the legal pages reviewed and filled in
+
+The backend now serves draft pages at `/privacy`, `/terms` and `/account-deletion` (source in
+`backend/public/legal/`). They describe what the app really does, but they are not legal advice.
+
+- [ ] Answer decision D7 (who publishes the app, contact emails)
+- [ ] Replace every [square bracket] placeholder in the three files
+- [ ] Have a lawyer review them against the DPDP Act 2023 and the DPDP Rules
+- [ ] Remove the yellow "Draft for legal review" box from each page
+- [ ] Create the mailboxes the pages name (privacy / grievance / publishers / support) and check them
+
+If you change the policy text later, bump `PRIVACY_POLICY_VERSION` on the server and in
+`NetworkModels.kt` together (a test checks they match); readers are then asked to accept again.
+
+### 9. Play Console: account, data safety and account deletion
 
 - [ ] Google Play Console developer account (one-time fee) and enrol in Play App Signing
-- [ ] Privacy policy and terms pages hosted at a public URL
-- [ ] Play Console data safety form and content rating questionnaire
+- [ ] Data safety form: copy the answers from [PLAY_DATA_SAFETY.md](./PLAY_DATA_SAFETY.md)
+- [ ] App content → Data deletion: give `https://<your API domain>/account-deletion`
+- [ ] Privacy policy URL: `https://<your API domain>/privacy`
+- [ ] Content rating questionnaire (News app)
+- [ ] News apps declaration (Policy → App content → News apps), if Play asks for it
+
+### 10. Try the privacy features on a phone
+
+- [ ] Settings → Privacy: turn "Personalise with my reading activity" off and on
+- [ ] Download my data: the file should save and open as JSON
+- [ ] Delete account with a test account: the app signs out and the account can't sign in again
+
+## Later
 - [ ] Managed MongoDB (Atlas) on a paid tier with backups, and managed Redis

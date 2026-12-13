@@ -15,6 +15,8 @@ class PreferencesRepository(context: Context) {
         private const val KEY_HIDDEN_SOURCES = "hidden_sources"
         private const val KEY_REGION_STATE = "region_state"
         private const val KEY_REGION_DISTRICT = "region_district"
+        private const val KEY_PERSONALIZATION = "personalization"
+        private const val KEY_ACCEPTED_POLICY = "accepted_policy_version"
     }
 
     var onboardingCompleted: Boolean
@@ -50,6 +52,16 @@ class PreferencesRepository(context: Context) {
     var regionDistrict: String
         get() = prefs.getString(KEY_REGION_DISTRICT, "") ?: ""
         set(value) = prefs.edit().putString(KEY_REGION_DISTRICT, value).apply()
+
+    /** Reader's choice to link reading activity to their account (DPDP consent). */
+    var personalization: Boolean
+        get() = prefs.getBoolean(KEY_PERSONALIZATION, true)
+        set(value) = prefs.edit().putBoolean(KEY_PERSONALIZATION, value).apply()
+
+    /** Privacy policy version the reader accepted during onboarding; empty when none. */
+    var acceptedPolicyVersion: String
+        get() = prefs.getString(KEY_ACCEPTED_POLICY, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_ACCEPTED_POLICY, value).apply()
 
     fun clear() {
         prefs.edit().clear().apply()

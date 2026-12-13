@@ -42,6 +42,23 @@ const submitEvent = async (req, res, next) => {
       deviceMetadata
     };
 
+    // Readers who turned personalisation off are counted anonymously.
+    if (event.userId) {
+      try {
+        const User = require('../models/User');
+        const owner = await User.findById(event.userId, 'consent.personalization').lean();
+        if (owner?.consent?.personalization === false) {
+          delete event.userId;
+          delete event.sessionId;
+          delete event.deviceMetadata;
+        }
+      } catch {
+        // If the check fails, store nothing that identifies the reader.
+        delete event.userId;
+        delete event.sessionId;
+      }
+    }
+
     // Fetch card metadata for analytics preservation
     try {
       const NewsCard = require('../models/NewsCard');

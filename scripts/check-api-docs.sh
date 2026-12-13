@@ -15,6 +15,8 @@ required_patterns=(
   "/api/v1/news/translate"
   "/api/v1/auth/login"
   "/api/v1/user/profile"
+  "/api/v1/user/account"
+  "/api/v1/user/consent"
   "/api/v1/user/activity/history"
   "/api/v1/user/badges"
   "/api/v1/admin/release-telemetry"

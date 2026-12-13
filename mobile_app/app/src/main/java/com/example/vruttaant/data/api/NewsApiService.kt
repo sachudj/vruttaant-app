@@ -1,6 +1,7 @@
 package com.example.vruttaant.data.api
 
 import com.example.vruttaant.data.model.*
+import okhttp3.ResponseBody
 import retrofit2.Call
 import retrofit2.http.*
 
@@ -78,4 +79,17 @@ interface NewsApiService {
 
     @DELETE("api/v1/user/notifications/devices/{id}")
     suspend fun deleteNotificationDevice(@Path("id") id: String): GenericResponse
+
+    @GET("api/v1/user/consent")
+    suspend fun fetchConsent(): ConsentResponse
+
+    @PUT("api/v1/user/consent")
+    suspend fun updateConsent(@Body request: ConsentRequest): ConsentResponse
+
+    @Streaming
+    @GET("api/v1/user/export")
+    suspend fun exportMyData(): ResponseBody
+
+    @HTTP(method = "DELETE", path = "api/v1/user/account", hasBody = true)
+    suspend fun deleteAccount(@Body request: DeleteAccountRequest): GenericResponse
 }

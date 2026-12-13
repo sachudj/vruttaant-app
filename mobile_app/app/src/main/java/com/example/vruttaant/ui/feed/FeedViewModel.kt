@@ -408,12 +408,13 @@ class FeedViewModel(
         val cardId = item.analyticsCardId
         if (cardId.length != 24) return // Verify MongoDB ObjectId regex size
 
-        val metadata = mapOf(
-            "sessionId" to sessionId,
-            "deviceType" to "mobile",
-            "platform" to "android",
-            "appLanguage" to _language.value
-        )
+        // Without personalisation consent, send no session link; the server also drops the user link.
+        val metadata = buildMap {
+            if (preferencesRepository.personalization) put("sessionId", sessionId)
+            put("deviceType", "mobile")
+            put("platform", "android")
+            put("appLanguage", _language.value)
+        }
 
         viewModelScope.launch {
             try {

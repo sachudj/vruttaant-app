@@ -15,6 +15,8 @@ _Last updated: 13 December 2026_
 | D3 | Launch languages | **Decided**: English, Hindi, Kannada | — |
 | D4 | Hosting budget and Render plan | **Decided**: free for now | — |
 | D5 | Voice for audio summaries | **Open**: interim on-device voice | Nothing; changes the Listen button's voice only |
+| D6 | Crash reporting tool | **Open**: nothing installed yet | Phase 3 launch checklist; small change once chosen |
+| D7 | Legal entity and contacts on the policy pages | **Open**: placeholders in [square brackets] | Publishing the privacy policy and the Play listing |
 
 ---
 
@@ -113,5 +115,41 @@ The Listen button (Phase 2) uses the phone's own text-to-speech voice for the st
 **Recommendation:** A for launch. Revisit B if testers say the phone voice is poor in Kannada or Hindi.
 
 **Interim default:** A. The app only needs a different player for B; the rest stays.
+
+**Your answer:** _(open)_
+
+---
+
+## D6. Crash reporting tool
+
+**Question:** Which service should collect crash reports from the Android app?
+
+Today a crash on a tester's phone is invisible unless they tell you. Crash reports also change the Play data safety form, because they are data collected from the device.
+
+| Option | Setup | Trade-off |
+|---|---|---|
+| **A. Firebase Crashlytics** | Uses the Firebase project the app already has for notifications; one Gradle plugin | Free, no new account; data goes to Google |
+| **B. Sentry** | A Sentry account; the backend is already wired for it (`SENTRY_DSN`), so the same account covers both | Free tier with monthly limits; app and server errors in one place |
+| **C. None for now** | Nothing | Rely on Play Console's built-in crash list (Android vitals), which is less detailed and slower |
+
+**Recommendation:** B, if you are willing to create a Sentry account: the backend already reports errors to Sentry once `SENTRY_DSN` is set, so one account covers the server and the app. Otherwise A, which needs no new account.
+
+**Interim default:** C. Nothing is installed, so the data safety answers in [PLAY_DATA_SAFETY.md](./PLAY_DATA_SAFETY.md) currently say no crash data is collected. If you pick A or B, that form changes too.
+
+**Your answer:** _(open)_
+
+---
+
+## D7. Legal entity and contacts on the policy pages
+
+**Question:** Who publishes Vruttaant, and which contacts go on the privacy policy, terms and Play listing?
+
+The draft pages at `/privacy`, `/terms` and `/account-deletion` have placeholders in [square brackets]: the legal name and address, the privacy, grievance, publisher and support email addresses, the Grievance Officer's name, how many days you take to reply, server log retention, and the city for court jurisdiction. The DPDP Act requires a named contact for grievances.
+
+**Options:** publish as an individual, or as a company (sole proprietorship, LLP or private limited). This is a legal and tax choice, so it is yours, ideally with a lawyer or accountant.
+
+**Recommendation:** Use one shared mailbox (for example `privacy@` your domain) for privacy, grievances and deletion requests until volume grows.
+
+**Interim default:** placeholders stay; the pages are marked "Draft for legal review" and should not be linked from the Play listing until filled in.
 
 **Your answer:** _(open)_
