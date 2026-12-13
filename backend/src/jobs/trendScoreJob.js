@@ -42,6 +42,10 @@ async function runTrendScoreUpdate() {
   console.log(`[trendScoreJob] Updated trend scores for ${cards.length} cards.`);
 }
 
+const { withJobLock } = require('./jobLock');
+
+const TREND_SCORE_LOCK_TTL_MS = Number(process.env.TREND_SCORE_LOCK_TTL_MS || 30 * 60 * 1000);
+
 let cronJob = null;
 
 function startTrendScoreJob() {
@@ -54,7 +58,7 @@ function startTrendScoreJob() {
 
   console.log(`[trendScoreJob] Scheduling trend score updates: ${schedule}`);
   cronJob = cron.schedule(schedule, () => {
-    void runTrendScoreUpdate();
+    void withJobLock('trend-score', TREND_SCORE_LOCK_TTL_MS, runTrendScoreUpdate);
   });
 }
 
