@@ -127,5 +127,14 @@ If you change the policy text later, bump `PRIVACY_POLICY_VERSION` on the server
 - [ ] Download my data: the file should save and open as JSON
 - [ ] Delete account with a test account: the app signs out and the account can't sign in again
 
+### 11. Sharing and notifications (Phase 4)
+
+- [ ] On Render, set `PUBLIC_BASE_URL` to your public API address, so shared links and previews
+      use it
+- [ ] Share a story from the app to WhatsApp and check the preview shows the title and summary
+- [ ] On an Android 13+ phone: allow notifications when asked, sign in, then send a test from the
+      admin notification endpoint and check it arrives with the app open and closed
+- [ ] Open `https://<your API domain>/read` in a phone browser and switch languages
+
 ## Later
 - [ ] Managed MongoDB (Atlas) on a paid tier with backups, and managed Redis

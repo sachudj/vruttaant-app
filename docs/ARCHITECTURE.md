@@ -195,3 +195,24 @@ Built for India's DPDP Act 2023 and Play's account-deletion rule.
 - **Legal pages** are static files in `backend/public/legal/`, served at `/privacy`, `/terms` and
   `/account-deletion`. `PRIVACY_POLICY_VERSION` on the server and in the app must match; a test
   checks this against the page too.
+
+## Web pages and sharing
+
+- `/story/:id` (`webController.renderStory`) is rendered on the server so link previews work
+  without JavaScript: Open Graph title, summary and the publisher's image by link. Every value is
+  HTML-escaped and only `http(s)` links are emitted. Rejected cards return 404.
+- `/read` is a static page (`backend/public/web/`) that calls the public
+  `/api/v1/news/cards` and `/api/v1/meta/regions` APIs.
+- These two routes allow images from any `https:` host in their Content Security Policy;
+  all other pages keep Helmet's default (same-origin images only).
+
+## Push notifications
+
+- Channel `news_updates` is created at app start (`NotificationChannels`), named in the reader's
+  language, and named by the server in every push (`android.notification.channelId`); a test keeps
+  the two equal.
+- The token is sent to `POST /user/notifications/devices` after sign-in and on each app start
+  (`PushRegistration`), not only in `onNewToken`, which usually fires before sign-in.
+- Android 13+ asks for the notification permission once, when the reader first reaches the feed.
+- While the app is open, `MyFirebaseMessagingService.onMessageReceived` shows the notification
+  itself; in the background Android shows it.

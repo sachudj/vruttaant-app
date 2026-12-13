@@ -138,6 +138,8 @@ app.use(eventCaptureMiddleware);
 app.use(inFlightRequests.middleware);
 app.use('/api', apiLimiter);
 app.use('/api', apiRouter);
+// Public web: shareable story pages (/story/:id) and the web reader (/read).
+app.use(require('./routes/webRoutes'));
 
 // Editorial admin panel (static; talks to the admin API with an admin's token).
 app.use('/admin', express.static(require('path').join(__dirname, '..', 'public', 'admin'), {
@@ -189,6 +191,7 @@ app.get('/', (req, res) => {
     version: '1.0.0',
     health: '/health',
     api: '/api/v1',
+    reader: '/read',
     docs: '/api/docs'
   });
 });

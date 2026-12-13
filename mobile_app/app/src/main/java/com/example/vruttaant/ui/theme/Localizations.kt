@@ -144,7 +144,9 @@ object Localizations {
         "delete_account_failed" to "Could not delete your account. Check your password and try again.",
         "account_deleted" to "Your account was deleted",
         "cancel" to "Cancel",
-        "onboarding_consent" to "By continuing you agree to the Terms of use and the Privacy policy."
+        "onboarding_consent" to "By continuing you agree to the Terms of use and the Privacy policy.",
+        "notif_channel_news" to "News updates",
+        "notif_channel_news_desc" to "Breaking news and your daily briefing"
     )
 
     val hi = mapOf(
@@ -286,7 +288,9 @@ object Localizations {
         "delete_account_failed" to "आपका खाता हटाया नहीं जा सका। अपना पासवर्ड जाँचें और फिर से कोशिश करें।",
         "account_deleted" to "आपका खाता हटा दिया गया",
         "cancel" to "रद्द करें",
-        "onboarding_consent" to "जारी रखकर आप उपयोग की शर्तों और निजता नीति से सहमत होते हैं।"
+        "onboarding_consent" to "जारी रखकर आप उपयोग की शर्तों और निजता नीति से सहमत होते हैं।",
+        "notif_channel_news" to "ख़बरों की सूचनाएँ",
+        "notif_channel_news_desc" to "ताज़ा ख़बरें और आपका दैनिक सारांश"
     )
 
     // Kannada. Reviewed by a native speaker before release (see docs/MANUAL_TASKS.md).
@@ -429,7 +433,9 @@ object Localizations {
         "delete_account_failed" to "ನಿಮ್ಮ ಖಾತೆಯನ್ನು ಅಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ನಿಮ್ಮ ಪಾಸ್‌ವರ್ಡ್ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
         "account_deleted" to "ನಿಮ್ಮ ಖಾತೆಯನ್ನು ಅಳಿಸಲಾಗಿದೆ",
         "cancel" to "ರದ್ದುಮಾಡಿ",
-        "onboarding_consent" to "ಮುಂದುವರಿಯುವ ಮೂಲಕ ನೀವು ಬಳಕೆಯ ನಿಯಮಗಳು ಮತ್ತು ಗೌಪ್ಯತಾ ನೀತಿಗೆ ಒಪ್ಪುತ್ತೀರಿ."
+        "onboarding_consent" to "ಮುಂದುವರಿಯುವ ಮೂಲಕ ನೀವು ಬಳಕೆಯ ನಿಯಮಗಳು ಮತ್ತು ಗೌಪ್ಯತಾ ನೀತಿಗೆ ಒಪ್ಪುತ್ತೀರಿ.",
+        "notif_channel_news" to "ಸುದ್ದಿ ಅಧಿಸೂಚನೆಗಳು",
+        "notif_channel_news_desc" to "ತಾಜಾ ಸುದ್ದಿ ಮತ್ತು ನಿಮ್ಮ ದೈನಂದಿನ ಸಾರಾಂಶ"
     )
 
     /** Languages the app's own text is available in. */

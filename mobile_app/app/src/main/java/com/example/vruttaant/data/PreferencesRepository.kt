@@ -17,6 +17,7 @@ class PreferencesRepository(context: Context) {
         private const val KEY_REGION_DISTRICT = "region_district"
         private const val KEY_PERSONALIZATION = "personalization"
         private const val KEY_ACCEPTED_POLICY = "accepted_policy_version"
+        private const val KEY_NOTIFICATION_PERMISSION_ASKED = "notification_permission_asked"
     }
 
     var onboardingCompleted: Boolean
@@ -62,6 +63,11 @@ class PreferencesRepository(context: Context) {
     var acceptedPolicyVersion: String
         get() = prefs.getString(KEY_ACCEPTED_POLICY, "") ?: ""
         set(value) = prefs.edit().putString(KEY_ACCEPTED_POLICY, value).apply()
+
+    /** Whether the app already asked for the Android 13+ notification permission. */
+    var notificationPermissionAsked: Boolean
+        get() = prefs.getBoolean(KEY_NOTIFICATION_PERMISSION_ASKED, false)
+        set(value) = prefs.edit().putBoolean(KEY_NOTIFICATION_PERMISSION_ASKED, value).apply()
 
     fun clear() {
         prefs.edit().clear().apply()

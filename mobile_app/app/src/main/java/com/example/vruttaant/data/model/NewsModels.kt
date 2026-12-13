@@ -24,6 +24,18 @@ data class NewsItem(
     val speechId: String
         get() = id?.trim()?.takeIf { it.isNotEmpty() } ?: "${originalUrl}|${title}"
 
+    /**
+     * Link to share: the story's page on the Vruttaant site (link preview, credit and a link to the
+     * original), or the original article when the card has no server id.
+     */
+    fun shareLink(baseUrl: String): String {
+        val cardId = analyticsCardId
+        return if (OBJECT_ID.matches(cardId)) "${baseUrl.trimEnd('/')}/story/$cardId" else originalUrl
+    }
+
+    private companion object {
+        val OBJECT_ID = Regex("^[0-9a-f]{24}$")
+    }
 }
 
 @Serializable

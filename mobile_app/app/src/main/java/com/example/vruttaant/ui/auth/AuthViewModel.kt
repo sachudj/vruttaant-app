@@ -2,6 +2,7 @@ package com.example.vruttaant.ui.auth
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.vruttaant.service.PushRegistration
 import com.example.vruttaant.data.AuthRepository
 import com.example.vruttaant.data.api.NewsApiService
 import com.example.vruttaant.data.model.LoginRequest
@@ -48,6 +49,8 @@ class AuthViewModel(
                         email = data.user.email,
                         id = data.user.id
                     )
+                    // Now that the reader is signed in, the server can send them notifications.
+                    viewModelScope.launch { PushRegistration.registerCurrentToken(apiService) }
                     _authState.value = AuthState.Success
                     onSuccess()
                 } else {
@@ -73,6 +76,8 @@ class AuthViewModel(
                         email = data.user.email,
                         id = data.user.id
                     )
+                    // Now that the reader is signed in, the server can send them notifications.
+                    viewModelScope.launch { PushRegistration.registerCurrentToken(apiService) }
                     _authState.value = AuthState.Success
                     onSuccess()
                 } else {

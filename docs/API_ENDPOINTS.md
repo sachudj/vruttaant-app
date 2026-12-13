@@ -250,4 +250,6 @@ The editorial web panel is served at `/admin` (not under `/api`) and uses these 
 | `/privacy` | Privacy policy (draft, needs legal review) |
 | `/terms` | Terms of use (draft) |
 | `/account-deletion` | How to delete an account; the URL for the Play Console's data deletion field |
+| `/story/:id` | Shareable story page: title, summary, credit and link to the original, link previews (Open Graph) for WhatsApp and social apps. The app's Share button links here |
+| `/read` | Web reader: latest or trending stories in English, Hindi or Kannada, filtered by state (`?lang=kn&region=KA`) |
 | `/admin` | Editorial admin panel (admin sign-in) |
