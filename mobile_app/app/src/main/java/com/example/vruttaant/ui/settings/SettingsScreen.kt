@@ -26,7 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.vruttaant.BuildConfig
+import com.example.mobile_app.BuildConfig
 import com.example.vruttaant.data.Regions
 import com.example.vruttaant.data.model.DeviceItem
 import com.example.vruttaant.data.model.NotificationPrefs
