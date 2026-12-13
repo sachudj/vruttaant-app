@@ -70,4 +70,10 @@ function normalizeToTaxonomy(raw) {
   return 'General';
 }
 
-module.exports = { TAXONOMY, FALLBACK_MAP, normalizeToTaxonomy };
+/** Exact taxonomy name for raw (case-insensitive), or null when it is not one. */
+function matchTaxonomy(raw) {
+  const lower = String(raw || '').trim().toLowerCase();
+  return TAXONOMY.find((t) => t.toLowerCase() === lower) || null;
+}
+
+module.exports = { TAXONOMY, FALLBACK_MAP, normalizeToTaxonomy, matchTaxonomy };

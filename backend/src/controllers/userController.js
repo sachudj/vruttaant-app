@@ -1,7 +1,8 @@
 const User = require('../models/User');
 const { AppError } = require('../middleware/errorHandler');
-const { normalizeToTaxonomy } = require('../constants/categories');
+const { normalizeToTaxonomy, matchTaxonomy } = require('../constants/categories');
 const userActivityService = require('../services/userActivityService');
+const { cacheInvalidatePattern } = require('../services/cacheService');
 
 async function getProfile(req, res, next) {
   try {
@@ -25,6 +26,15 @@ async function getProfile(req, res, next) {
   } catch (error) {
     return next(error);
   }
+}
+
+function uniqueTrimmed(list) {
+  const seen = new Map();
+  for (const item of list) {
+    const value = String(item).trim();
+    if (value && !seen.has(value.toLowerCase())) seen.set(value.toLowerCase(), value);
+  }
+  return [...seen.values()];
 }
 
 async function updateProfile(req, res, next) {
@@ -52,9 +62,35 @@ async function updateProfile(req, res, next) {
         }
         user.preferences.categories = Array.from(uniqueCategories);
       }
+
+      if (preferences.region !== undefined) {
+        const region = preferences.region || {};
+        user.preferences.region = {
+          state: String(region.state || '').trim().toUpperCase(),
+          district: String(region.district || '').trim().toLowerCase()
+        };
+      }
+
+      for (const field of ['followedSources', 'mutedSources']) {
+        if (preferences[field] !== undefined) {
+          user.preferences[field] = uniqueTrimmed(preferences[field]);
+        }
+      }
+
+      if (preferences.mutedCategories !== undefined) {
+        user.preferences.mutedCategories = uniqueTrimmed(
+          preferences.mutedCategories.map((cat) => matchTaxonomy(cat)).filter(Boolean)
+        );
+      }
     }
 
     await user.save();
+
+    // Feed pages cached for this reader depend on their mutes and preferences.
+    await Promise.all([
+      cacheInvalidatePattern(`news:cards:${userId}:*`),
+      cacheInvalidatePattern(`news:recommended:${userId}:*`)
+    ]).catch(() => {});
 
     return res.status(200).json({
       success: true,

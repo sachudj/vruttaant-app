@@ -364,7 +364,10 @@ describe('adminController', () => {
 
       expect(res.status).toHaveBeenCalledWith(200);
       expect(User.find).toHaveBeenCalledWith(
-        expect.objectContaining({ 'preferences.notifications.breakingNews': true })
+        expect.objectContaining({
+          'preferences.notifications.breakingNews': { $ne: false },
+          'preferences.notifications.enabled': { $ne: false }
+        })
       );
     });
 

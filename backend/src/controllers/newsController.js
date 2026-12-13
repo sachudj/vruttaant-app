@@ -84,7 +84,9 @@ async function getNewsCards(req, res, next) {
       q,
       sort = 'latest',
       page = 1,
-      limit = 20
+      limit = 20,
+      region,
+      excludeSources = []
     } = req.validated?.query || req.query || {};
 
     const parsedPage = page;
@@ -95,6 +97,32 @@ async function getNewsCards(req, res, next) {
       language: String(language || 'en').trim().toLowerCase(),
       ...readerVisibleFilter()
     };
+
+    // Reader preferences of a signed-in user (personalization is non-critical).
+    let readerPrefs = {};
+    if (req.user?.id) {
+      try {
+        const userDoc = await User.findById(
+          req.user.id,
+          'preferences.categories preferences.region preferences.followedSources preferences.mutedSources preferences.mutedCategories'
+        ).lean();
+        readerPrefs = userDoc?.preferences || {};
+      } catch {
+        readerPrefs = {};
+      }
+    }
+
+    const hiddenSources = [...new Set([...(excludeSources || []), ...(readerPrefs.mutedSources || [])])].sort();
+    if (hiddenSources.length) {
+      filter.source = { $nin: hiddenSources };
+    }
+    const mutedCategories = category ? [] : [...(readerPrefs.mutedCategories || [])].sort();
+    if (mutedCategories.length) {
+      filter.category = { $nin: mutedCategories };
+    }
+    if (region) {
+      filter.regions = region;
+    }
 
     if (category) {
       const normalizedCategory = String(category).trim();
@@ -116,27 +144,22 @@ async function getNewsCards(req, res, next) {
     const useTrendingSort = normalizedSort === 'trending';
     const effectiveSortLabel = useRelevanceSort ? 'relevance' : useTrendingSort ? 'trending' : 'latest';
 
-    // Resolve optional user preferences for personalization
-    let userCategories = [];
-    if (req.user?.id) {
-      try {
-        const userDoc = await User.findById(req.user.id, 'preferences.categories').lean();
-        userCategories = userDoc?.preferences?.categories || [];
-      } catch {
-        // Personalization is non-critical; continue without it
-      }
-    }
-
+    const userCategories = readerPrefs.categories || [];
+    const useForYouSort = normalizedSort === 'foryou' && !normalizedQuery;
     const applyPersonalization = useTrendingSort && userCategories.length > 0;
+    const sortLabel = useForYouSort ? 'foryou' : effectiveSortLabel;
+    const userScoped = Boolean(req.user?.id) && (applyPersonalization || useForYouSort || (readerPrefs.mutedSources || []).length > 0 || mutedCategories.length > 0);
 
     const resolvedCacheKey = buildCardsKey({
       language: filter.language,
       category: category ? String(category).trim() : '',
       q: normalizedQuery,
-      sort: effectiveSortLabel,
+      sort: sortLabel,
       page: parsedPage,
       limit: parsedLimit,
-      userId: applyPersonalization ? req.user.id : undefined
+      userId: userScoped ? req.user.id : undefined,
+      region: region || '',
+      exclude: (excludeSources || []).slice().sort().join('|')
     });
 
     const cached = await cacheGet(resolvedCacheKey);
@@ -147,7 +170,20 @@ async function getNewsCards(req, res, next) {
     let items;
     let total;
 
-    if (applyPersonalization) {
+    if (useForYouSort) {
+      const result = await computeRecommendedCards({
+        userId: req.user?.id,
+        userCategories,
+        language: filter.language,
+        page: parsedPage,
+        limit: parsedLimit,
+        baseFilter: filter,
+        homeRegion: readerPrefs.region,
+        followedSources: readerPrefs.followedSources || []
+      });
+      items = result.cards;
+      total = result.total;
+    } else if (applyPersonalization) {
       // Use aggregation to apply per-category boost for logged-in users
       const matchStage = { $match: filter };
       const addFieldsStage = {
@@ -206,7 +242,8 @@ async function getNewsCards(req, res, next) {
         language: filter.language,
         category: category ? String(category).trim() : null,
         q: normalizedQuery || null,
-        sort: effectiveSortLabel
+        sort: sortLabel,
+        region: region || null
       },
       cards: responseCards
     };

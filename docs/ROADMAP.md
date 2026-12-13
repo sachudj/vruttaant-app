@@ -87,10 +87,10 @@ Goal: legal, reliable, de-duplicated news.
 Goal: the reason to choose Vruttaant.
 
 - [ ] App UI in the launch languages (English, Hindi, Kannada) via Android resources; Indic fonts
-- [ ] Location preference (state / district) and region tagging of stories
-- [ ] Sub-topics, follow / mute sources and topics
-- [ ] Notifications per language, region and topic; respect quiet hours
-- [ ] Ranking that learns from swipes, dwell time and shares, not only bookmarks
+- [x] Location preference (state / district) and region tagging of stories (all states and union territories; Karnataka districts)
+- [x] Follow / mute sources, mute topics. Sub-topics are still to do
+- [x] Notifications per language, region and topic; respect quiet hours
+- [x] Ranking that learns from reading time and quick swipes, not only bookmarks ("For you" sort)
 - [ ] Audio summaries (Indic TTS)
 
 ### Phase 3 — Launch

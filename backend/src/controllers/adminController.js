@@ -9,6 +9,7 @@ const { isRedisConnected } = require('../config/redis');
 const { getMetricsSnapshot } = require('../observability/metrics');
 const { AppError } = require('../middleware/errorHandler');
 const { validateUrlForIngestion } = require('../services/newsIngestionService');
+const { buildNotificationAudience, isInQuietHours } = require('../services/notificationAudience');
 
 const SUPPORTED_LANGUAGE_ALIASES = {
   en: 'en', english: 'en',
@@ -195,28 +196,40 @@ async function getSystemStats(req, res, next) {
 
 /**
  * Send a manual notification (admin only)
- * Payload: { title, body, audience: 'all' | 'breakingNews' }
+ * Payload: { title, body, audience?: 'all' | 'breakingNews',
+ *   languages?: string[], states?: string[], categories?: string[], cardId?: string }
+ * Readers with notifications switched off are always skipped.
  */
 async function sendAdminNotification(req, res, next) {
   try {
-    const { title, body, audience } = req.body;
+    const { title, body, audience = 'all', cardId } = req.body || {};
 
     if (!title || !body) {
       throw new AppError(400, 'Title and body are required for notification');
     }
 
-    let usersCursor;
-    if (audience === 'breakingNews') {
-      usersCursor = User.find({ 'preferences.notifications.breakingNews': true }).select('_id').cursor();
-    } else {
-      usersCursor = User.find().select('_id').cursor();
+    const { filter, targeting, error } = buildNotificationAudience(req.body || {});
+    if (error) {
+      throw new AppError(400, error);
+    }
+
+    const usersCursor = User.find(filter).select('_id preferences.notifications.quietHours').cursor();
+    const now = new Date();
+    const payloadData = { type: audience === 'breakingNews' ? 'breaking_news' : 'admin_alert' };
+    if (cardId && /^[a-f0-9]{24}$/i.test(String(cardId))) {
+      payloadData.cardId = String(cardId);
     }
 
     let usersProcessed = 0;
     let tokensPushed = 0;
+    let quietHoursSkipped = 0;
 
     for await (const user of usersCursor) {
       usersProcessed++;
+      if (isInQuietHours(user.preferences?.notifications?.quietHours, now)) {
+        quietHoursSkipped++;
+        continue;
+      }
       const devices = await NotificationDevice.find({
         userId: user._id,
         enabled: true
@@ -228,7 +241,7 @@ async function sendAdminNotification(req, res, next) {
           tokens,
           title,
           body,
-          { type: audience === 'breakingNews' ? 'breaking_news' : 'admin_alert' }
+          payloadData
         );
         tokensPushed += tokens.length;
       }
@@ -239,7 +252,9 @@ async function sendAdminNotification(req, res, next) {
       data: {
         message: 'Notifications dispatched successfully',
         audience,
+        targeting,
         usersProcessed,
+        quietHoursSkipped,
         tokensPushed
       }
     });
