@@ -48,6 +48,17 @@ The Kannada text is new and was not written by a native speaker.
 
 - [ ] On a phone, open a Kannada story and tap the headphones button. If it says read-aloud is not available, install the voice: Settings → System → Languages → Text-to-speech → Google → Install voice data → Kannada
 - [ ] Note whether the voice is good enough in Kannada and Hindi (this answers decision D5)
+### 3c. Close the CodeQL alert for the crawler (one click)
+
+CodeQL reports "server-side request forgery" where the crawler fetches a source URL
+(`backend/src/services/publicFetch.js`). Fetching admin-entered source URLs is the crawler's
+job. The code now only reaches public internet addresses (checked at connection time and on
+every redirect), the ingest endpoint is admin-only, and `robots.txt` is respected. CodeQL cannot
+see those checks, so the alert stays open until someone dismisses it.
+
+- [ ] GitHub → Security → Code scanning → the "Server-side request forgery" alert in `publicFetch.js`
+  → Dismiss → "Won't fix", with the note: *Admin-only source URLs; public addresses enforced in the
+  connection lookup and on each redirect (publicFetch.js).*
 
 ## Needed for the hosted backend
 
