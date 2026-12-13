@@ -1,7 +1,9 @@
 const NewsCard = require('../models/NewsCard');
+const { readerVisibleFilter } = require('../constants/cardVisibility');
 const User = require('../models/User');
 const { isDatabaseConnected } = require('../config/database');
 const { fetchNewsCards, translateStoryContent } = require('../services/newsIngestionService');
+const { persistCards } = require('../services/cardPersistenceService');
 const { getRecommendedCards: computeRecommendedCards } = require('../services/recommendationEngine');
 const { enrichCardsWithReadingTime, estimateReadingTime } = require('../services/readingTimeService');
 const { rewriteImageUrls } = require('../services/imageCdnService');
@@ -35,55 +37,11 @@ async function ingestNewsFromUrl(req, res, next) {
     let dbStatus = 'skipped';
 
     if (persist && isDatabaseConnected() && parsedCards.cards.length) {
-      // E3: Cross-source duplicate detection.
-      // Cards with the same titleFingerprint + language already in the DB are
-      // considered duplicates of stories we already have (possibly from another
-      // source URL). Fetch existing fingerprints for this language in one query,
-      // then filter before bulk-write so we only upsert genuinely new stories.
-      const incomingFingerprints = parsedCards.cards
-        .map((c) => c.titleFingerprint)
-        .filter(Boolean);
-
-      let existingFingerprints = new Set();
-      if (incomingFingerprints.length) {
-        const existing = await NewsCard.find(
-          { titleFingerprint: { $in: incomingFingerprints }, language: parsedCards.language },
-          { titleFingerprint: 1, _id: 0 }
-        ).lean();
-        existingFingerprints = new Set(existing.map((d) => d.titleFingerprint));
-      }
-
-      // Keep cards whose URL is new OR whose fingerprint is not already stored.
-      // URL-level upsert already handles same-URL re-ingestion; fingerprint check
-      // prevents cross-source story duplication.
-      const deduplicatedCards = parsedCards.cards.filter(
-        (c) => !c.titleFingerprint || !existingFingerprints.has(c.titleFingerprint)
-      );
-
-      const operations = deduplicatedCards.map((card) => ({
-        updateOne: {
-          filter: { url: card.url, language: card.language },
-          update: {
-            $set: {
-              title: card.title,
-              summary: card.summary,
-              aiSummary: card.aiSummary,
-              category: card.category,
-              imageUrl: card.imageUrl,
-              source: card.source,
-              publishedAt: card.publishedAt,
-              titleFingerprint: card.titleFingerprint || '',
-              rawMetadata: card.rawMetadata,
-              scrapedAt: new Date()
-            }
-          },
-          upsert: true
-        }
-      }));
-
-      const writeResult = await NewsCard.bulkWrite(operations, { ordered: false });
-      persistedCount = (writeResult.upsertedCount || 0) + (writeResult.modifiedCount || 0);
-      dedupSkippedCount = parsedCards.cards.length - deduplicatedCards.length;
+      // Exact duplicates are dropped, near-duplicates grouped into stories,
+      // and AI summaries checked (see cardPersistenceService).
+      const persisted = await persistCards(parsedCards.cards, parsedCards.language);
+      persistedCount = persisted.persistedCount;
+      dedupSkippedCount = persisted.dedupSkippedCount;
       dbStatus = 'saved';
 
       // Invalidate cached card listings so next reads reflect new content
@@ -134,7 +92,8 @@ async function getNewsCards(req, res, next) {
     const skip = (parsedPage - 1) * parsedLimit;
 
     const filter = {
-      language: String(language || 'en').trim().toLowerCase()
+      language: String(language || 'en').trim().toLowerCase(),
+      ...readerVisibleFilter()
     };
 
     if (category) {

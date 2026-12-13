@@ -162,6 +162,8 @@ describe('news cards integration', () => {
     expect(NewsCard.find).toHaveBeenCalledWith(
       {
         language: 'en',
+        isPrimary: { $ne: false },
+        'review.status': { $nin: ['rejected'] },
         category: {
           $regex: '^Business$',
           $options: 'i'
@@ -174,6 +176,8 @@ describe('news cards integration', () => {
     expect(mockChain.limit).toHaveBeenCalledWith(2);
     expect(NewsCard.countDocuments).toHaveBeenCalledWith({
       language: 'en',
+      isPrimary: { $ne: false },
+      'review.status': { $nin: ['rejected'] },
       category: {
         $regex: '^Business$',
         $options: 'i'
@@ -213,6 +217,8 @@ describe('news cards integration', () => {
     expect(NewsCard.find).toHaveBeenCalledWith(
       {
         language: 'en',
+        isPrimary: { $ne: false },
+        'review.status': { $nin: ['rejected'] },
         $text: { $search: 'health tech' }
       },
       { score: { $meta: 'textScore' } }
@@ -234,8 +240,9 @@ describe('news cards integration', () => {
     expect(response.statusCode).toBe(200);
     expect(response.body.filters.sort).toBe('latest');
 
+    // Feeds show only the primary card of each story, never rejected cards.
     expect(NewsCard.find).toHaveBeenCalledWith(
-      { language: 'en' },
+      { language: 'en', isPrimary: { $ne: false }, 'review.status': { $nin: ['rejected'] } },
       undefined
     );
     expect(mockChain.sort).toHaveBeenCalledWith({ scrapedAt: -1 });

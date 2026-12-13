@@ -139,6 +139,15 @@ app.use(inFlightRequests.middleware);
 app.use('/api', apiLimiter);
 app.use('/api', apiRouter);
 
+// Editorial admin panel (static; talks to the admin API with an admin's token).
+app.use('/admin', express.static(require('path').join(__dirname, '..', 'public', 'admin'), {
+  index: 'index.html',
+  setHeaders(res) {
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Robots-Tag', 'noindex');
+  }
+}));
+
 app.get('/api/docs.json', (req, res) => {
   res.status(200).json(openApiSpec);
 });

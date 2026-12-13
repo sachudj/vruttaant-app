@@ -57,6 +57,34 @@ const newsCardSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.Mixed,
       default: {}
     },
+    // Story grouping: cards reporting the same event share a storyId. Only the
+    // primary card is shown in feeds; the others list as "also reported by".
+    storyId: {
+      type: String,
+      default: '',
+      index: true
+    },
+    isPrimary: {
+      type: Boolean,
+      default: true
+    },
+    // Other outlets that reported the same story (set on the primary card).
+    relatedSources: {
+      type: [{ source: String, url: String, _id: false }],
+      default: []
+    },
+    // Editorial review of the AI summary.
+    review: {
+      status: {
+        type: String,
+        enum: ['auto_approved', 'pending', 'approved', 'rejected'],
+        default: 'auto_approved'
+      },
+      reasons: { type: [String], default: [] },
+      reviewedBy: { type: String, default: '' },
+      reviewedAt: { type: Date, default: null },
+      note: { type: String, default: '' }
+    },
     trendScore: {
       type: Number,
       default: 0
@@ -77,6 +105,8 @@ newsCardSchema.index({ language: 1, category: 1, scrapedAt: -1 });
 newsCardSchema.index({ language: 1, trendScore: -1 });
 newsCardSchema.index({ language: 1, trendScore: -1, scrapedAt: -1 });
 newsCardSchema.index({ titleFingerprint: 1, language: 1 });
+newsCardSchema.index({ language: 1, scrapedAt: -1, isPrimary: 1 });
+newsCardSchema.index({ 'review.status': 1, scrapedAt: -1 });
 newsCardSchema.index(
   { title: 'text', summary: 'text', aiSummary: 'text', source: 'text' },
   { language_override: 'none' }

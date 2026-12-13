@@ -16,6 +16,7 @@ const {
   getLoadTestTrends
 } = require('../controllers/loadtestController');
 const { getCohortStats, getCohortUsers } = require('../controllers/cohortController');
+const { listReviewQueue, reviewCard } = require('../controllers/reviewController');
 
 const router = express.Router();
 
@@ -56,5 +57,10 @@ router.post('/notifications/send', sendAdminNotification);
 router.get('/cohorts/stats', getCohortStats);
 // GET /admin/cohorts/:cohortId/users - Paginated users in a cohort
 router.get('/cohorts/:cohortId/users', getCohortUsers);
+
+// GET /admin/review - Editorial review queue (default status=pending)
+router.get('/review', listReviewQueue);
+// POST /admin/review/:cardId - Approve (optionally editing the summary) or reject/take down a card
+router.post('/review/:cardId', reviewCard);
 
 module.exports = router;

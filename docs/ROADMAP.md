@@ -78,9 +78,9 @@ Goal: legal, reliable, de-duplicated news.
 - [ ] Attribution + link-out on every card (verify in the app)
 - [ ] Do not re-host publisher images without permission; use thumbnails/links per agreement
 - [x] Replace unofficial translation with the existing AI model (swappable provider); translations cached in MongoDB
-- [ ] Story clustering across sources and languages (embeddings + title fingerprints)
-- [ ] Summary quality gates: factual-consistency check, length, neutral tone; human review queue
-- [ ] Admin / editorial web panel over the existing admin API (sources, review, takedowns)
+- [x] Story clustering across sources (title-word similarity within a language; "also reported by" credits). Cross-language clustering with embeddings is still to do
+- [x] Summary quality gates (length, script/language, numbers not in source, copying, tone) and a human review queue
+- [x] Admin / editorial web panel at `/admin` (review queue, approve/edit/take down, sources list)
 
 ### Phase 2 — Regional-first product
 

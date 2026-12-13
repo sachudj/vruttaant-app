@@ -151,3 +151,15 @@ Currently optimized for **local development**. Future ready for:
 - Cloud MongoDB Atlas
 - API Gateway / Load Balancer
 - CI/CD pipeline (GitHub Actions)
+
+## Stories and editorial review
+
+Every ingest path (scheduled sync and `POST /api/v1/news/ingest`) saves cards through `cardPersistenceService`:
+
+1. **Duplicates** are dropped by content fingerprint.
+2. **Story grouping** (`storyClusteringService`): a new card joins an existing story from the last `STORY_WINDOW_HOURS` (48) in the same language when its title shares enough distinctive words (`STORY_SIMILARITY_THRESHOLD`, 0.5, and at least three words). The first card stays the story's main card (`isPrimary`); later cards are hidden from feeds and credited on the main card as `relatedSources` ("also reported by").
+3. **Quality checks** (`summaryQualityService`) look at each AI summary: missing summary, length, wrong script for the language, numbers that are not in the publisher text, long copied passages, and sensational wording. A card with any finding gets `review.status = pending`; otherwise `auto_approved`.
+
+Feeds, recommendations and the daily digest only show main cards that are not `rejected` (`readerVisibleFilter`). With `REVIEW_HOLDS_FLAGGED=true`, `pending` cards are also held back until an editor approves them.
+
+Editors work in the web panel at `/admin` (static files in `backend/public/admin`), which calls `GET /api/v1/admin/review` and `POST /api/v1/admin/review/:cardId`. Rejecting a story's main card promotes the oldest remaining card of that story.

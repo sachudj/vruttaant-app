@@ -1,4 +1,5 @@
 const NewsCard = require('../models/NewsCard');
+const { readerVisibleFilter } = require('../constants/cardVisibility');
 const Bookmark = require('../models/Bookmark');
 
 /**
@@ -136,7 +137,8 @@ async function getRecommendedCards(options = {}) {
 
   const filter = {
     language,
-    scrapedAt: { $gte: cutoff }
+    scrapedAt: { $gte: cutoff },
+    ...readerVisibleFilter()
   };
 
   const candidateLimit = Math.min(
@@ -157,7 +159,7 @@ async function getRecommendedCards(options = {}) {
     NewsCard.find(filter)
       .sort({ trendScore: -1, scrapedAt: -1 })
       .limit(candidateLimit)
-      .select('_id title summary category trendScore url imageUrl source publishedAt scrapedAt')
+      .select('_id title summary category trendScore url imageUrl source publishedAt scrapedAt storyId relatedSources')
       .lean(),
     NewsCard.countDocuments(filter)
   ]);
