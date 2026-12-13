@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "description": "Backend API for Vruttaant multilingual card-based news app",
   "main": "src/index.js",
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",

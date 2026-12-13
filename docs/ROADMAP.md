@@ -43,8 +43,7 @@ yet; the gaps below need closing first.
 6. **Android release config.** `applicationId = "com.example.mobile_app"` (rejected by Play),
    release signed with the debug key, minification off, cleartext traffic allowed, built APK
    committed to git.
-7. **Smaller items.** CI uses Node 20 while docs say 25; Render service is named
-   `vruttaant-backend-test`; recommendations learn only from bookmarks though swipe/dwell
+7. **Smaller items.** Recommendations learn only from bookmarks though swipe/dwell
    events are already captured; admin API has no UI.
 
 ## Differentiator
@@ -59,12 +58,15 @@ strong second.
 
 Goal: an honest, shippable base.
 
-- [ ] Correct README status and feature claims; align documented and CI Node versions (LTS)
-- [ ] Real `applicationId` (e.g. `in.vruttaant.app`), release keystore via CI secrets, R8 minification + ProGuard rules
-- [ ] Disable cleartext traffic for release builds (debug-only network security config)
-- [ ] Remove committed APK from git; publish builds as CI / GitHub Release artifacts
-- [ ] Split scheduled jobs into a separate worker process with a Redis-backed queue and locking
-- [ ] Rename Render services per environment (staging / production)
+- [x] Correct README status and feature claims; align documented and CI Node versions (Node 24 LTS, `.nvmrc`)
+- [ ] Real `applicationId` (e.g. `in.vruttaant.app`) — needs a new Firebase app registration and `google-services.json`
+- [x] Release keystore via CI secrets or local `keystore.properties`; R8 minification + keep rules
+- [x] Disable cleartext traffic for release builds (allowed in debug only)
+- [x] Exclude sign-in tokens and feed cache from Android backup
+- [x] Remove committed APK from git; Release workflow builds APK + AAB on `v*` tags
+- [x] Split scheduled jobs into a separate worker process with Redis locking (`npm run worker`)
+- [x] Render blueprint: `vruttaant-api` (web) + `vruttaant-worker`
+- [ ] Separate staging and production environments on Render
 
 ### Phase 1 — Content pipeline v2
 

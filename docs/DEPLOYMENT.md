@@ -68,9 +68,9 @@ Use this setup when:
 Create a new Render Web Service pointing at this repository with:
 
 1. Root directory: `backend`
-2. Build command: `npm install`
+2. Build command: `npm ci`
 3. Start command: `npm start`
-4. Health check path: `/health`
+4. Health check path: `/ready` (fails while the database is unreachable)
 5. Auto deploy: enabled for testing, optional later for production discipline
 
 If you want Render to pre-fill most of this configuration, use the repo blueprint:
@@ -79,7 +79,20 @@ If you want Render to pre-fill most of this configuration, use the repo blueprin
 render.yaml
 ```
 
-Then create the service from the Render Blueprint flow and fill only the secret values Render cannot sync from source control.
+Then create the services from the Render Blueprint flow and fill only the secret values Render cannot sync from source control.
+
+The blueprint defines two services:
+
+| Service | Type | Start command | Runs |
+|---|---|---|---|
+| `vruttaant-api` | Web | `npm start` | The HTTP API only (`RUN_JOBS_IN_WEB=false`) |
+| `vruttaant-worker` | Background worker | `npm run worker` | Scheduled jobs: news sync, trend scores, daily digest |
+
+Run exactly one worker. Each job run also takes a Redis lock (`JOB_LOCK_REQUIRED=true`), so a second worker or a web instance with `RUN_JOBS_IN_WEB=true` cannot repeat a job while Redis is up. The worker reads shared secrets from the web service, so enter them once on `vruttaant-api`. Background workers need a paid Render plan.
+
+On a single free web service with no worker, set `RUN_JOBS_IN_WEB=true` on the web service instead. Free services sleep when idle, so jobs only run while the service is awake.
+
+The daily digest is off until `ENABLE_DAILY_DIGEST=true` is set on the worker, together with Firebase and email credentials. It runs at 08:00 in `DAILY_DIGEST_TIMEZONE` (default `Asia/Kolkata`).
 
 Current test backend URL:
 
