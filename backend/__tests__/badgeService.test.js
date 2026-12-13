@@ -648,7 +648,7 @@ describe('Badge Service', () => {
       expect(UserBadge.findOneAndUpdate).toHaveBeenCalledWith(
         { userId, badgeIdStr: 'first_read' },
         expect.objectContaining({ viewedAt: expect.any(Date) }),
-        { new: true }
+        { returnDocument: 'after' }
       );
     });
 
