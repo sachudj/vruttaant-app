@@ -182,9 +182,9 @@ main() {
   request GET "$BASE_URL/api/news/ingest/health"
   assert_http_code 200 "GET legacy /api/news/ingest/health returns 200"
 
-  # 3) Validation check (ingest requires valid URL)
-  request POST "$API_BASE/news/ingest" '{"url":"not-a-url"}'
-  assert_http_code 400 "POST /news/ingest rejects invalid URL"
+  # 3) Ingest is admin-only
+  request POST "$API_BASE/news/ingest" '{"url":"https://example.com/news"}'
+  assert_http_code 401 "POST /news/ingest requires sign-in"
 
   # 4) Auth lifecycle
   local ts email password signup_payload login_payload

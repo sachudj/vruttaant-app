@@ -9,6 +9,10 @@ jest.mock('../src/models/NewsCard', () => ({
   find: jest.fn()
 }));
 
+jest.mock('../src/models/User', () => ({
+  findById: jest.fn()
+}));
+
 jest.mock('../src/config/database', () => ({
   connectDatabase: jest.fn().mockResolvedValue(true),
   isDatabaseConnected: jest.fn(),
@@ -18,16 +22,33 @@ jest.mock('../src/config/database', () => ({
 const { fetchNewsCards } = require('../src/services/newsIngestionService');
 const NewsCard = require('../src/models/NewsCard');
 const { isDatabaseConnected } = require('../src/config/database');
+const User = require('../src/models/User');
 const { app } = require('../src/index');
+// POST /news/ingest is admin-only: sign requests as an existing admin.
+const jwtForIngest = require('jsonwebtoken');
+const INGEST_ADMIN_ID = '64b7f0c2a1b2c3d4e5f60799';
+const ingestAdminToken = jwtForIngest.sign(
+  { sub: INGEST_ADMIN_ID, role: 'admin', email: 'admin@example.com' },
+  process.env.JWT_ACCESS_SECRET || 'dev-access-secret-change-me'
+);
+const ingestAdmin = { _id: INGEST_ADMIN_ID, email: 'admin@example.com', role: 'admin' };
+function mockIngestAdmin() {
+  User.findById.mockImplementation(() =>
+    Object.assign(Promise.resolve(ingestAdmin), { lean: () => Promise.resolve(null) })
+  );
+}
+
 
 describe('news ingest integration', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockIngestAdmin();
   });
 
   it('returns 400 for invalid ingest payload', async () => {
     const response = await request(app)
       .post('/api/v1/news/ingest')
+      .set('Authorization', `Bearer ${ingestAdminToken}`)
       .send({ url: 'not-a-valid-url' });
 
     expect(response.statusCode).toBe(400);
@@ -64,6 +85,7 @@ describe('news ingest integration', () => {
 
     const response = await request(app)
       .post('/api/v1/news/ingest')
+      .set('Authorization', `Bearer ${ingestAdminToken}`)
       .send({
         url: 'https://example.com/news',
         language: 'en',
@@ -112,6 +134,7 @@ describe('news ingest integration', () => {
 
     const response = await request(app)
       .post('/api/v1/news/ingest')
+      .set('Authorization', `Bearer ${ingestAdminToken}`)
       .send({
         url: 'https://example.com/news',
         language: 'en',
@@ -175,6 +198,7 @@ describe('news ingest integration', () => {
 
     const response = await request(app)
       .post('/api/v1/news/ingest')
+      .set('Authorization', `Bearer ${ingestAdminToken}`)
       .send({ url: 'https://othersource.com/news', language: 'en', persist: true });
 
     expect(response.statusCode).toBe(200);
@@ -213,6 +237,7 @@ describe('news ingest integration', () => {
 
     const response = await request(app)
       .post('/api/v1/news/ingest')
+      .set('Authorization', `Bearer ${ingestAdminToken}`)
       .send({
         url: 'https://example.com/news',
         language: 'en',
@@ -224,5 +249,35 @@ describe('news ingest integration', () => {
     expect(response.body.dbStatus).toBe('not-connected');
     expect(response.body.persistedCount).toBe(0);
     expect(NewsCard.bulkWrite).not.toHaveBeenCalled();
+  });
+});
+
+describe('news ingest access', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('rejects anonymous callers', async () => {
+    const response = await request(app).post('/api/v1/news/ingest').send({ url: 'https://example.com/news' });
+
+    expect(response.statusCode).toBe(401);
+    expect(fetchNewsCards).not.toHaveBeenCalled();
+  });
+
+  it('rejects signed-in readers who are not admins', async () => {
+    const readerId = '64b7f0c2a1b2c3d4e5f60711';
+    User.findById.mockImplementation(() => Promise.resolve({ _id: readerId, email: 'reader@example.com', role: 'user' }));
+    const readerToken = jwtForIngest.sign(
+      { sub: readerId, role: 'user', email: 'reader@example.com' },
+      process.env.JWT_ACCESS_SECRET || 'dev-access-secret-change-me'
+    );
+
+    const response = await request(app)
+      .post('/api/v1/news/ingest')
+      .set('Authorization', `Bearer ${readerToken}`)
+      .send({ url: 'https://example.com/news' });
+
+    expect(response.statusCode).toBe(403);
+    expect(fetchNewsCards).not.toHaveBeenCalled();
   });
 });
