@@ -125,6 +125,7 @@ Goal: a public Play Store release.
 - [DECISIONS.md](./DECISIONS.md): decisions and their answers. Content: feeds + links. Translation:
   existing AI model. Launch languages: English, Hindi, Kannada. Hosting: free for now.
   Crash reporting: Sentry.
-  Open: D5 (voice), D7 (legal entity and contacts).
+  Publisher: Sachin Joshi, as an individual (D7).
+  Open: D5 (voice).
 - [MANUAL_TASKS.md](./MANUAL_TASKS.md): work that needs your accounts or devices (Firebase,
   signing keys, Render, domain, Play Console).
