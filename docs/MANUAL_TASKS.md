@@ -8,13 +8,16 @@ _Last updated: 14 December 2026_
 ## Needed before the first release build
 
 ### 1. Register the new app ID in Firebase
-The app ID is now `in.vruttaant.app`. `mobile_app/app/google-services.json` names it so the build
-passes, but it still carries the old Firebase registration (`com.example.mobile_app`), so push
-notifications may not work.
+The app is registered as `in.vruttaant.app` in the Firebase project `vruttant-app-c9d3b`. The
+backend's `FIREBASE_SERVICE_ACCOUNT_JSON` must come from that same project, or pushes fail.
 
-- [ ] Firebase console → Project settings → Add app → Android → package `in.vruttaant.app`
-- [ ] Download the new `google-services.json` and replace `mobile_app/app/google-services.json`
-- [ ] Commit it (it holds no secrets; restrict the API key to the Android app in Google Cloud console)
+- [x] Firebase console → Project settings → Add app → Android → package `in.vruttaant.app`
+      (Firebase project `vruttant-app-c9d3b`)
+- [x] Download the new `google-services.json` and replace `mobile_app/app/google-services.json`
+- [x] Commit it (it holds no secrets)
+- [ ] Firebase `vruttant-app-c9d3b` → Project settings → Service accounts → Generate new private key;
+      paste the whole file into Render as `FIREBASE_SERVICE_ACCOUNT_JSON`
+- [ ] Google Cloud console → APIs & Services → Credentials → restrict the Android key to `in.vruttaant.app`
 
 ### 2. Create the release signing key and add GitHub secrets
 Without these, the Release workflow produces unsigned builds that can't go to the Play Store.
