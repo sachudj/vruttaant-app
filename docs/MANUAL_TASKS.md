@@ -119,11 +119,13 @@ Publishers check that URL to see who is crawling them and how to opt out.
 The backend now serves draft pages at `/privacy`, `/terms` and `/account-deletion` (source in
 `backend/public/legal/`). They describe what the app really does, but they are not legal advice.
 
-- [ ] Answer decision D7 (who publishes the app, contact emails)
-- [ ] Replace every [square bracket] placeholder in the three files
-- [ ] Have a lawyer review them against the DPDP Act 2023 and the DPDP Rules
+- [x] Answer decision D7 (who publishes the app, contact emails)
+- [x] Replace the [square bracket] placeholders in the three files (only the lawyer's section in the terms is left)
+- [ ] Have a lawyer review them against the DPDP Act 2023 and the DPDP Rules, and complete the
+      liability section of the terms
 - [ ] Remove the yellow "Draft for legal review" box from each page
-- [ ] Create the mailboxes the pages name (privacy / grievance / publishers / support) and check them
+- [ ] Check `contact.vruttaant@gmail.com` regularly: the pages name it for privacy, grievances,
+      account deletion, publishers and support. Grievances need a reply within 7 days
 
 If you change the policy text later, bump `PRIVACY_POLICY_VERSION` on the server and in
 `NetworkModels.kt` together (a test checks they match); readers are then asked to accept again.

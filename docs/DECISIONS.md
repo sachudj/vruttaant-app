@@ -16,7 +16,7 @@ _Last updated: 14 December 2026_
 | D4 | Hosting budget and Render plan | **Decided**: free for now | — |
 | D5 | Voice for audio summaries | **Open**: interim on-device voice | Nothing; changes the Listen button's voice only |
 | D6 | Crash reporting tool | **Decided**: Sentry | — |
-| D7 | Legal entity and contacts on the policy pages | **Open**: placeholders in [square brackets] | Publishing the privacy policy and the Play listing |
+| D7 | Legal entity and contacts on the policy pages | **Decided**: Sachin Joshi, as an individual | — |
 
 ---
 
@@ -150,4 +150,4 @@ The draft pages at `/privacy`, `/terms` and `/account-deletion` have placeholder
 
 **Interim default:** placeholders stay; the pages are marked "Draft for legal review" and should not be linked from the Play listing until filled in.
 
-**Your answer:** _(open)_
+**Your answer:** **Decided 14 Dec 2026: an individual, Sachin Joshi** (JP Nagar, Bengaluru 560078). One contact, `contact.vruttaant@gmail.com`, for privacy, grievances, account deletion, publishers and support; Sachin Joshi is the Grievance Officer. Replies within 7 days, server logs kept 15 days, courts at Bengaluru. The pages stay marked "Draft for legal review" until a lawyer has read them (manual task 8). Publishing as an individual means a personal Play developer account, which must run a closed test with 12 testers for 14 days before production.
