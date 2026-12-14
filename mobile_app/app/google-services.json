@@ -1,13 +1,13 @@
 {
   "project_info": {
-    "project_number": "988856226446",
-    "project_id": "vruttant-app",
-    "storage_bucket": "vruttant-app.firebasestorage.app"
+    "project_number": "295261019409",
+    "project_id": "vruttant-app-c9d3b",
+    "storage_bucket": "vruttant-app-c9d3b.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:988856226446:android:5ad2e385a3098ff1b96fdf",
+        "mobilesdk_app_id": "1:295261019409:android:6a0bc70cc6823758c500b0",
         "android_client_info": {
           "package_name": "in.vruttaant.app"
         }
@@ -15,7 +15,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyBdHIJCdECCmD5a1-noA0WIX_Nmsxt64Ec"
+          "current_key": "AIzaSyD5wGNEH4qgKCPnpWRYBWtBYlGmOciteyA"
         }
       ],
       "services": {
