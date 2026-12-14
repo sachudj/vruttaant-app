@@ -2,9 +2,9 @@
 
 Answers for **Play Console → App content → Data safety**, based on what the app and backend do
 as of the Phase 3 pull request. If a later change adds an SDK or collects something new,
-update this file and the form together. Decision D6 (crash reporting) changes these answers.
+update this file and the form together. Crash reporting is Sentry (decision D6).
 
-_Last checked against the code: 13 December 2026_
+_Last checked against the code: 14 December 2026_
 
 ## Overview questions
 
@@ -19,7 +19,7 @@ _Last checked against the code: 13 December 2026_
 ## Data types
 
 "Shared" in Play's sense means passed to a third party for its own use. Processors acting for
-you (hosting, database, Firebase Cloud Messaging, the AI service) are not sharing, so every row
+you (hosting, database, Firebase Cloud Messaging, Sentry, the AI service) are not sharing, so every row
 below is **collected, not shared**.
 
 | Play category → data type | Collected | Optional? | Purposes | Notes |
@@ -29,8 +29,8 @@ below is **collected, not shared**.
 | Location → Approximate location | Yes | Optional | App functionality, Personalisation | Only the home state and district the reader picks; the app has no location permission and never reads GPS |
 | App activity → App interactions | Yes | Required while reading; linked to the account only with personalisation on | Analytics, Personalisation | Story opened, time on story, share, translate, bookmark |
 | App activity → Other user-generated content | Yes | Optional | App functionality | Bookmarks, followed and hidden sources |
-| App info and performance → Crash logs | **No** | — | — | Until decision D6; then **Yes**, Analytics |
-| App info and performance → Diagnostics | No | — | — | Request logs on the server hold no device data |
+| App info and performance → Crash logs | Yes | Required | Analytics | Release builds only: the stack trace of a crash or freeze (ANR), sent to Sentry. Not linked to the account |
+| App info and performance → Diagnostics | Yes | Required | Analytics | Sent with a crash only: app version, Android version, phone model, memory and screen state. No screenshots or personal data |
 | Device or other IDs | Yes | Optional (only for signed-in readers) | App functionality | Firebase Cloud Messaging push token, platform, app version and the phone's maker and model name |
 
 **Not collected:** name, phone number, address, precise location, contacts, photos, files,
@@ -48,6 +48,8 @@ phone's own text-to-speech; nothing is sent to the server for it.
 1. Firebase Cloud Messaging's own data collection: see Google's published guidance for Firebase
    SDKs ("Data disclosure for Firebase") and match it. With only Messaging in use, that is
    the Firebase installation ID and push token, covered by "Device or other IDs" above.
-2. If you add Crashlytics or Sentry (D6), add **Crash logs** and **Diagnostics** with purpose
-   **Analytics**.
+2. Sentry (D6) is set up to send no personal data (`sendDefaultPii` off, no user ID, no
+   screenshots, view hierarchy, session replay or tracing; see `CrashReporting.kt`). Sentry
+   stores the sender's IP address only if "Prevent storing of IP addresses" is off in the Sentry
+   project's Security & Privacy settings: turn it on (manual task 2a).
 3. If you add ads or a third-party analytics SDK later, the "shared" answers change.

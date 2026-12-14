@@ -1,6 +1,6 @@
 # Vruttaant Roadmap: From Prototype to Production
 
-_Last updated: 13 December 2026_
+_Last updated: 14 December 2026_
 
 ## Vision
 
@@ -102,7 +102,8 @@ Goal: a public Play Store release.
       personalisation switch work in the app and API
 - [x] Play Console data safety answers prepared in [PLAY_DATA_SAFETY.md](./PLAY_DATA_SAFETY.md);
       filling in the form is manual task 9
-- [ ] Crash reporting: waiting on decision D6. Product analytics: the existing reading events
+- [x] Crash reporting: Sentry in the Android app (decision D6), on once the DSN secret is set
+      (manual task 2a); the backend already reports to Sentry with `SENTRY_DSN`. Product analytics: the existing reading events
       cover it for now, with the personalisation switch respected
 - [ ] Managed MongoDB (Atlas) and Redis; backups verified; alerting live
 - [ ] Load test against production-like infra; SLOs agreed
@@ -123,6 +124,7 @@ Goal: a public Play Store release.
 
 - [DECISIONS.md](./DECISIONS.md): decisions and their answers. Content: feeds + links. Translation:
   existing AI model. Launch languages: English, Hindi, Kannada. Hosting: free for now.
-  Open: D5 (voice), D6 (crash reporting), D7 (legal entity and contacts).
+  Crash reporting: Sentry.
+  Open: D5 (voice), D7 (legal entity and contacts).
 - [MANUAL_TASKS.md](./MANUAL_TASKS.md): work that needs your accounts or devices (Firebase,
   signing keys, Render, domain, Play Console).

@@ -6,7 +6,7 @@ its **interim default**, chosen so nothing has to be thrown away whichever optio
 
 Manual work for you is in [MANUAL_TASKS.md](./MANUAL_TASKS.md).
 
-_Last updated: 13 December 2026_
+_Last updated: 14 December 2026_
 
 | ID | Decision | Status | Blocks |
 |---|---|---|---|
@@ -15,7 +15,7 @@ _Last updated: 13 December 2026_
 | D3 | Launch languages | **Decided**: English, Hindi, Kannada | — |
 | D4 | Hosting budget and Render plan | **Decided**: free for now | — |
 | D5 | Voice for audio summaries | **Open**: interim on-device voice | Nothing; changes the Listen button's voice only |
-| D6 | Crash reporting tool | **Open**: nothing installed yet | Phase 3 launch checklist; small change once chosen |
+| D6 | Crash reporting tool | **Decided**: Sentry | — |
 | D7 | Legal entity and contacts on the policy pages | **Open**: placeholders in [square brackets] | Publishing the privacy policy and the Play listing |
 
 ---
@@ -134,9 +134,7 @@ Today a crash on a tester's phone is invisible unless they tell you. Crash repor
 
 **Recommendation:** B, if you are willing to create a Sentry account: the backend already reports errors to Sentry once `SENTRY_DSN` is set, so one account covers the server and the app. Otherwise A, which needs no new account.
 
-**Interim default:** C. Nothing is installed, so the data safety answers in [PLAY_DATA_SAFETY.md](./PLAY_DATA_SAFETY.md) currently say no crash data is collected. If you pick A or B, that form changes too.
-
-**Your answer:** _(open)_
+**Your answer:** **Decided 14 Dec 2026: B, Sentry.** The Android app reports crashes and ANRs to Sentry in release builds when a DSN is set at build time (CI secret `ANDROID_SENTRY_DSN`); no personal data, screenshots or tracing. The Release workflow uploads the R8 mapping so stack traces are readable. Setup is manual task 2a; the data safety answers now list Crash logs and Diagnostics.
 
 ---
 
